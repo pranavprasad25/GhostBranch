@@ -8,6 +8,7 @@ import { readFlow, type Flow } from './flow.js'
 import { localOrigin } from './server.js'
 import { replay } from './runner.js'
 import { exitCode, type Policy } from './results.js'
+import { importFile } from './imports.js'
 import { record } from './recorder.js'
 import { demo } from './demo.js'
 import { writeReport } from './report.js'
@@ -15,6 +16,8 @@ import { writeReport } from './report.js'
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const help = `GhostBranch ${version} · Replay one journey across two versions
 
+  ghostbranch import session events.json samples.json --consent --flow new.json
+  ghostbranch import har reviewed.har https://app.example --consent --flow new.json
   ghostbranch record http://localhost:3000 --flow journey.json
   ghostbranch demo                  Run the seeded checkout comparison (report only)
   ghostbranch compare <base> <candidate> --flow journey.json
@@ -51,7 +54,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      browser: { type: 'string' },
+      consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -60,6 +63,14 @@ async function main(signal: AbortSignal) {
   if (values.version) { console.log(version); return 0 }
   if (values.help || !process.argv.slice(2).length) { console.log(help); return 0 }
   const [command, a, b] = positionals
+  if (command === 'import') {
+    const mapping = positionals[3]
+    if (!values.flow || !b || !mapping || positionals.length !== 4 || (a !== 'session' && a !== 'har')) {
+      throw Error('Expected import session|har <file> <samples.json|origin> --consent --flow new.json')
+    }
+    await importFile(a, b, mapping, values.flow, !!values.consent)
+    return 0
+  }
   const tolerance = Number(values.tolerance ?? 0)
   if (values.tolerance?.trim() === '' || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
     throw Error('--tolerance must be a percentage from 0 to 100')
