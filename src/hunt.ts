@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { explain } from './ollama.js'
 import { git } from './git.js'
 import { criterion, investigate, type GitSource } from './investigate.js'
 import { exportTest } from './export.js'
@@ -51,7 +52,7 @@ function report(f: Finding) {
 }
 
 export async function hunt(source: GitSource, flow: Flow, signal: AbortSignal, engine: Engine,
-  options: { step: number, limit: number, dir: string, redacted: boolean }) {
+  options: { step: number, limit: number, dir: string, redacted: boolean, model?: string }) {
   const { step, limit, dir, redacted } = options
   const selected = criterion(flow, step)
   const search = await investigate(source, selected, signal, engine, limit)
@@ -66,6 +67,14 @@ export async function hunt(source: GitSource, flow: Flow, signal: AbortSignal, e
     }
   } else {
     for (const row of finding.timeline) delete row.signature
+  }
+  if (options.model && finding.patch && !redacted) {
+    try {
+      finding.hypothesis = await explain(finding, options.model, signal)
+    } catch (error) {
+      signal.throwIfAborted()
+      console.warn('Optional explanation unavailable:', error instanceof Error ? error.message : error)
+    }
   }
   await writeFile(join(dir, 'hunt.json'), JSON.stringify(finding, null, 2) + '\n', { flag: 'wx' })
   await writeFile(join(dir, 'report.html'), report(finding), { flag: 'wx' })

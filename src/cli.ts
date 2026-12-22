@@ -31,6 +31,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
 
   --bench <runs>          Benchmark two passing flows after warm-up (2–30 repetitions)
   --browser <engine>      chromium (default), firefox or webkit
+  --ollama <model>        Ask local Ollama about a verified patch (opt in)
   --step <number>         Investigate this one-based expectText step (hunt or demo)
   --limit <revisions>     First-parent audit limit (default 100)
   --redact                Keep summary evidence only, omit images, user text and URLs
@@ -64,7 +65,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      step: { type: 'string' }, limit: { type: 'string' }, bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
+      ollama: { type: 'string' }, step: { type: 'string' }, limit: { type: 'string' }, bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -92,6 +93,7 @@ async function main(signal: AbortSignal) {
   const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
 
   const selected = command === 'hunt' || (command === 'demo' && values.step !== undefined)
+  if (values.ollama && (!selected || values.redact)) throw Error('--ollama requires an unredacted hunt')
   const number = Number(values.step)
   const limit = Number(values.limit ?? 100)
   if (selected && (!Number.isInteger(number) || number < 1 || !Number.isInteger(limit) || limit < 1 || limit > 10000)) {
@@ -107,7 +109,7 @@ async function main(signal: AbortSignal) {
     const dir = await outputDirectory(values.out)
     if (selected && 'repo' in source) {
       const result = await hunt(source, flow, signal, engine as Engine, {
-        step: number, limit, dir, redacted: !!values.redact
+        model: values.ollama, step: number, limit, dir, redacted: !!values.redact
       })
       return result.status === 'verified' ? 0 : 3
     }
