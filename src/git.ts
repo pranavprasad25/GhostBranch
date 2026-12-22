@@ -32,6 +32,19 @@ export async function temporary<T>(use: (dir: string) => Promise<T>): Promise<T>
   }
 }
 
+export function withCheckout<T>(repo: string, commit: string, use: (dir: string) => Promise<T>) {
+  return temporary(async root => {
+    const dir = join(root, 'site')
+    await git(repo, '-c', 'core.hooksPath=' + join(root, 'no-hooks'),
+      'worktree', 'add', '--quiet', '--detach', dir, commit)
+    try {
+      return await use(dir)
+    } finally {
+      await git(repo, 'worktree', 'remove', '--force', dir)
+    }
+  })
+}
+
 // Resolve both names up front so a branch moving during setup cannot change the comparison.
 export async function withRevisions<T>(
   repo: string, refs: Pair<string>, use: (pair: Pair<Revision>) => Promise<T>

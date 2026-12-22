@@ -7,7 +7,7 @@ export type Source =
   | { urls: Pair<string> }
   | { repo: string, refs: Pair<string>, root: string, build: boolean, spa: boolean }
 
-async function buildSite(cwd: string, signal: AbortSignal) {
+export async function buildSite(cwd: string, signal: AbortSignal) {
   // These commands are intentionally fixed. No arguments come from a flow or revision name.
   for (const args of [['ci', '--no-audit', '--no-fund'], ['run', 'build']]) {
     signal.throwIfAborted()
