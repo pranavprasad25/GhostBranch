@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>GhostBranch comparison</title>
+<style>/* styles */</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true">
+      <path d="M3 32V16a13 13 0 0126 0v16l-6-4-7 5-7-5z" fill="#bcafff"/>
+      <path d="M11 14v10m0-4q10 0 10-6" stroke="#171529" stroke-width="2.5"/>
+      <g fill="#171529"><circle cx="11" cy="13" r="3"/><circle cx="21" cy="13" r="3"/></g>
+    </svg>GhostBranch
+  </div>
+  <span id="time"></span>
+</header>
+<main>
+  <div id="overview">
+    <div><span class="eyebrow">Browser comparison</span><h1 id="name"></h1></div>
+    <div class="summary">
+      <button id="jump-diff"></button>
+      <button id="jump-fail"></button>
+    </div>
+  </div>
+  <div class="layout">
+    <aside>
+      <div class="row"><h2>Journey</h2><span id="count"></span></div>
+      <nav id="steps" aria-label="Steps"></nav>
+    </aside>
+    <section class="review">
+      <div class="toolbar">
+        <div><div id="current" aria-live="polite"></div><h2 id="title"></h2></div>
+        <div class="row">
+          <button id="prev" aria-label="Previous step" title="Previous step (Left arrow)">←</button>
+          <button id="next" aria-label="Next step" title="Next step (Right arrow)">→</button>
+        </div>
+      </div>
+      <div id="status"></div>
+      <div class="row modes">
+        <div id="modes" role="group" aria-label="Comparison view">
+          <button data-mode="split">Side by side</button><button data-mode="wipe">Wipe</button><button data-mode="diff">Pixel diff</button>
+        </div>
+        <span id="pixels"></span>
+      </div>
+      <div id="shots"></div>
+      <label id="control" hidden>Baseline share <input type="range" id="slider" min="0" max="100" value="50"><output id="ratio">50%</output></label>
+      <div class="pair" id="evidence"></div>
+    </section>
+  </div>
+  <footer><span id="meta"></span><span>Use ← and → to step through the run</span></footer>
+</main>
