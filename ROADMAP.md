@@ -55,36 +55,40 @@ This checklist is the project backlog. The two phases separate reliable reproduc
 
 ## Phase 2 · Find and explain the regression
 
-**Planned.** These items are outside the current implementation.
+**Complete · [v0.2.0](https://github.com/pranavprasad25/GhostBranch/releases/tag/v0.2.0).** The [investigation guide](docs/investigations.md) covers commands, evidence, limits and data handling. Use `npm run demo -- --step 5` after installing dependencies and Chromium.
+
+[Implementation checks](https://github.com/pranavprasad25/GhostBranch/actions/runs/51010906264) cover Windows and Linux, clean tarball installs, Chromium, Firefox, WebKit and separate Compose backends. The [review workflow](https://github.com/pranavprasad25/GhostBranch/actions/runs/51011088156) exercises the redacted artifact path on a main push. The optional model integration was also exercised locally with `qwen2.5:3b`.
+
+The initial scope is a selected text check on a first-parent chain. Git chooses bisection pivots before a full audit for reversions. Browser mirroring uses Chromium and repeats actions during resynchronization. The import format accepts a consented event projection and synthetic replacement data. Distribution is an installable GitHub Release archive.
 
 **Goal** — Turn a reviewed difference into a reproducible test and find the earliest failing revision when the evidence allows it.
 
 ### Investigation
-- [ ] Select a specific failure from the timeline as the search criterion.
-- [ ] Recheck both endpoints and reject inconsistent results.
-- [ ] Automate Git bisect with isolated builds and reuse of verified artifacts.
-- [ ] Skip unbuildable revisions and report ambiguous ranges.
-- [ ] Detect flaky results, reversions and unresolved environmental drift.
-- [ ] Verify the candidate against its parent before attributing a change.
-- [ ] Export a minimal standalone Playwright regression test.
-- [ ] Show a commit timeline with reproducible evidence and the relevant patch.
+- [x] Select a specific failure from the timeline as the search criterion.
+- [x] Recheck both endpoints and reject inconsistent results.
+- [x] Automate Git bisect with isolated builds and reuse of verified artifacts.
+- [x] Skip unbuildable revisions and report ambiguous ranges.
+- [x] Detect flaky results, reversions and unresolved environmental drift.
+- [x] Verify the candidate against its parent before attributing a change.
+- [x] Export a minimal standalone Playwright regression test.
+- [x] Show a commit timeline with reproducible evidence and the relevant patch.
 
 ### Deeper comparisons
-- [ ] Add live interaction mirroring with explicit pause and resynchronization.
-- [ ] Add structural DOM and accessibility comparisons.
-- [ ] Compare redacted response bodies and support reviewed HAR fixtures.
-- [ ] Support isolated test databases and backend services with Docker.
-- [ ] Add opt-in clock, randomness and test data controls.
-- [ ] Measure latency and memory across repeated runs with warm-ups.
-- [ ] Add Firefox and WebKit coverage.
-- [ ] Explore consent-based import of sanitized production sessions.
+- [x] Add live interaction mirroring with explicit pause and resynchronization.
+- [x] Add structural DOM and accessibility comparisons.
+- [x] Compare redacted response bodies and support reviewed HAR fixtures.
+- [x] Support isolated test databases and backend services with Docker.
+- [x] Add opt-in clock, randomness and test data controls.
+- [x] Measure latency and memory across repeated runs with warm-ups.
+- [x] Add Firefox and WebKit coverage.
+- [x] Explore consent-based import of sanitized production sessions.
 
 ### Collaboration
-- [ ] Offer local, optional Ollama explanations grounded in trace and code evidence.
-- [ ] Label hypotheses separately from verified observations.
-- [ ] Design a GitHub Action for reviewing comparisons on pull requests.
-- [ ] Keep untrusted pull request code away from secrets and privileged runners.
-- [ ] Add report redaction and explicit artifact retention policies.
-- [ ] Publish a versioned distribution after installation and compatibility tests.
+- [x] Offer local, optional Ollama explanations grounded in trace and code evidence.
+- [x] Label hypotheses separately from verified observations.
+- [x] Design a GitHub Action for reviewing comparisons on pull requests.
+- [x] Keep untrusted pull request code away from secrets and privileged runners.
+- [x] Add report redaction and explicit artifact retention policies.
+- [x] Publish a versioned distribution after installation and compatibility tests.
 
 **Exit test** — Starting from a stable failing flow, identify a seeded breaking commit, verify its parent and export a passing/failing test pair. Give an inconclusive result when a reliable boundary cannot be established.
