@@ -4,54 +4,58 @@ This checklist is the project backlog. The two phases separate reliable reproduc
 
 ## Phase 1 · Reproduce and compare
 
-**Goal** — A developer can record a checkout journey once, replay it on two versions and tell where the output changed without switching branches or running a service.
+**Complete.** [Implementation verification](https://github.com/pranavprasad25/GhostBranch/actions/runs/50955773775) passed on Windows and Linux. An anonymous fresh clone also passed all 14 tests, reproduced the demo regression and showed zero differences on the same revision. See the [quick start](README.md#quick-start) to reproduce both runs.
+
+**Goal** — A developer can record a checkout journey once, replay it on two versions and tell where the output changed without switching the active branch or maintaining a separate service.
 
 ### Foundation
-- [ ] Create the public repository, license and development scripts.
-- [ ] Define a portable JSON flow with fixed viewport, action timeout and bounded waits.
-- [ ] Support navigation, click, fill, keypress, select, scrolling and text checks.
-- [ ] Reject invalid input before starting browsers or running builds.
-- [ ] Support CSS, accessible labels, roles and test IDs as targets.
-- [ ] Pin dependency versions in the lockfile and document browser installation.
+- [x] Create the public repository, license and development scripts.
+- [x] Define a portable JSON flow with fixed viewport, action timeout and bounded waits.
+- [x] Support navigation, click, fill, keypress, select, scrolling and text checks.
+- [x] Reject invalid input before starting browsers or running builds.
+- [x] Support CSS, accessible labels, roles and test IDs as targets.
+- [x] Pin dependency versions in the lockfile and document browser installation.
 
 ### Two environments
-- [ ] Resolve both refs to commit IDs and retain them in the report.
-- [ ] Create temporary detached worktrees, including when comparing the same commit.
-- [ ] Clean up worktrees, browsers and servers on success, error and interruption.
-- [ ] Serve two local web roots on ephemeral loopback ports.
-- [ ] Offer opt-in npm builds for trusted static frontends.
-- [ ] Allow comparison of two existing loopback URLs.
-- [ ] Preserve uncommitted work and validate paths outside the served root.
-- [ ] Isolate browser cookies and storage and block off-origin requests by default.
+- [x] Resolve both refs to commit IDs and retain them in the report.
+- [x] Create temporary detached worktrees, including when comparing the same commit.
+- [x] Clean up worktrees, browsers and servers on success, error and interruption.
+- [x] Serve two local web roots on ephemeral loopback ports.
+- [x] Offer opt-in npm builds for trusted static frontends.
+- [x] Allow comparison of two existing loopback URLs.
+- [x] Preserve uncommitted work and validate paths outside the served root.
+- [x] Isolate browser cookies and storage and block off-origin requests by default.
 
 ### Replay and evidence
-- [ ] Record basic actions in a local browser and export an editable flow.
-- [ ] Keep password values out of recordings and explain data sensitivity.
-- [ ] Wait for both sides at each step and distinguish blocked steps from failed checks.
-- [ ] Allow deterministic JSON API fixtures for frontend comparisons.
-- [ ] Collect HTTP outcomes, console errors and uncaught exceptions.
-- [ ] Capture matching viewport screenshots with animations disabled.
-- [ ] Compute changed pixel counts and generate a highlighted difference image.
-- [ ] Support a configurable visual tolerance and ignored regions for dynamic content.
-- [ ] Identify first divergence independently from first failed expectation.
-- [ ] Treat missing targets, timeouts and identical failures explicitly.
+- [x] Record basic actions in a local browser and export an editable flow.
+- [x] Keep password values out of recordings and explain data sensitivity.
+- [x] Wait for both sides at each step and distinguish blocked steps from failed checks.
+- [x] Allow deterministic JSON API fixtures for frontend comparisons.
+- [x] Collect HTTP outcomes, console errors and uncaught exceptions.
+- [x] Capture matching viewport screenshots with animations disabled.
+- [x] Compute changed pixel counts and generate a highlighted difference image.
+- [x] Support a configurable visual tolerance and ignored regions for dynamic content.
+- [x] Identify first divergence independently from first failed expectation.
+- [x] Treat missing targets, timeouts and identical failures explicitly.
 
 ### Experience and delivery
-- [ ] Ship a CLI with help, meaningful exit codes and selectable failure policies.
-- [ ] Generate a machine-readable result for each run.
-- [ ] Build a self-contained, offline comparison report with step navigation.
-- [ ] Include paired, overlay and highlighted difference views.
-- [ ] Keep the report usable on small screens and with keyboard controls.
-- [ ] Ship a repeatable coupon demo with a style change and a functional regression.
-- [ ] Cover valid input, malformed flows and infrastructure failures.
-- [ ] Exercise real Chromium and real Git history in integration tests.
-- [ ] Run automated checks on Linux and Windows.
-- [ ] Document setup, CLI examples, flow editing, trust boundaries and limitations.
-- [ ] Verify an install from a fresh public clone and run the demo.
+- [x] Ship a CLI with help, meaningful exit codes and selectable failure policies.
+- [x] Generate a machine-readable result for each run.
+- [x] Build a self-contained, offline comparison report with step navigation.
+- [x] Include paired, overlay and highlighted difference views.
+- [x] Keep the report usable on small screens and with keyboard controls.
+- [x] Ship a repeatable coupon demo with a style change and a functional regression.
+- [x] Cover valid input, malformed flows and infrastructure failures.
+- [x] Exercise real Chromium and real Git history in integration tests.
+- [x] Run automated checks on Linux and Windows.
+- [x] Document setup, CLI examples, flow editing, trust boundaries and limitations.
+- [x] Verify an install from a fresh public clone and run the demo.
 
 **Exit test** — A clean clone runs the demo without another project. The report shows a style difference before a wrong checkout total, the failing check can fail a build, and comparing a commit to itself is clean. The original checkout remains intact.
 
 ## Phase 2 · Find and explain the regression
+
+**Planned.** These items are outside the current implementation.
 
 **Goal** — Turn a reviewed difference into a reproducible test and find the earliest failing revision when the evidence allows it.
 
