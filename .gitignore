@@ -8,3 +8,6 @@ test-results/
 *.log
 .DS_Store
 *.local.json
+*.tgz
+*.har
+*.har.zip

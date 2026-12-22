@@ -50,6 +50,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: npx playwright install --only-shell chromium
       - run: npm test
+      - run: npm run check:package
       - name: Compare two project-scoped SQLite databases
         if: runner.os == 'Linux' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node dist/cli.js compare HEAD HEAD --compose examples/backend/compose.yaml --flow examples/backend.flow.json --fail-on any

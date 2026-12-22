@@ -1,8 +1,10 @@
 {
   "name": "ghostbranch",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare one browser journey across two local web apps or Git revisions",
   "private": true,
+  "repository": "github:pranavprasad25/GhostBranch",
+  "files": ["dist", "report", "examples", "docs", "ROADMAP.md", "CONTRIBUTING.md"],
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -12,6 +14,9 @@
     "node": ">=22.14"
   },
   "scripts": {
+    "prepack": "npm run build",
+    "check:package": "npm run build && node scripts/check-package.mjs",
+    "browsers": "playwright install chromium firefox webkit",
     "build": "tsc",
     "check": "tsc --noEmit",
     "test": "npm run build && node --test --test-concurrency=1 --test-timeout=100000",
