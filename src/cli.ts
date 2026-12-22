@@ -13,6 +13,7 @@ import { localOrigin } from './server.js'
 import { replay } from './runner.js'
 import { exitCode, type Policy } from './results.js'
 import { importFile } from './imports.js'
+import { mirror } from './mirror.js'
 import { record } from './recorder.js'
 import { demo } from './demo.js'
 import { writeReport } from './report.js'
@@ -24,6 +25,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   ghostbranch demo --step 5         Hunt the seeded coupon regression
   ghostbranch import session events.json samples.json --consent --flow new.json
   ghostbranch import har reviewed.har https://app.example --consent --flow new.json
+  ghostbranch mirror http://localhost:3000 http://localhost:3001
   ghostbranch record http://localhost:3000 --flow journey.json
   ghostbranch demo                  Run the seeded checkout comparison (report only)
   ghostbranch compare <base> <candidate> --flow journey.json
@@ -74,6 +76,11 @@ async function main(signal: AbortSignal) {
   if (values.version) { console.log(version); return 0 }
   if (values.help || !process.argv.slice(2).length) { console.log(help); return 0 }
   const [command, a, b] = positionals
+  if (command === 'mirror') {
+    if (!a || !b || positionals.length !== 3 || Object.keys(values).length) throw Error('Expected mirror <origin> <origin>')
+    await mirror(a, b, signal)
+    return 0
+  }
   if (command === 'import') {
     const mapping = positionals[3]
     if (!values.flow || !b || !mapping || positionals.length !== 4 || (a !== 'session' && a !== 'har')) {

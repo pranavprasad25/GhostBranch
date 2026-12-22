@@ -59,6 +59,11 @@ function listen() {
   }, true)
   document.addEventListener('keydown', e => {
     if (!e.isTrusted) return
+    if (e.key === 'F6' || e.key === 'F7') {
+      e.preventDefault()
+      void send(e.key === 'F6' ? 'pause' : 'sync')
+      return
+    }
     if (e.key === 'F8') { e.preventDefault(); void send('finish'); return }
     if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !excluded(e.target)) {
       void send({ action: 'press', target: target(e.target), key: 'Enter' })
@@ -72,13 +77,15 @@ function listen() {
   })
 }
 
-export async function installRecorder(page: Page, start: URL, finish: () => void) {
+export async function installRecorder(page: Page, start: URL, finish: () => void,
+  notify?: (event: Step | 'pause' | 'sync') => void) {
   const steps: Step[] = [{ action: 'goto', path: start.pathname + start.hash }]
   let invalid: Error | undefined
   await observe(page, start.origin)
   await page.exposeBinding('ghostbranchRecord', ({ frame }, input: unknown) => {
     if (frame !== page.mainFrame() || new URL(frame.url()).origin !== start.origin) return
     if (input === 'finish') return finish()
+    if (input === 'pause' || input === 'sync') return notify?.(input)
     let step: Step
     try {
       step = parseFlow({ name: 'Record', steps: [steps[0], input] }).steps[1]!
@@ -94,6 +101,7 @@ export async function installRecorder(page: Page, start: URL, finish: () => void
       steps.push(step)
       console.log(steps.length + '. ' + step.action)
     }
+    notify?.(step)
     if (steps.length >= 100) finish()
   })
   await page.addInitScript(listen)
