@@ -18,7 +18,7 @@ export function stats(values: number[]) {
   const mid = Math.floor(values.length / 2)
   return {
     samples: values,
-    median: (sorted[mid]! + sorted[Math.floor((values.length - 1) / 2)]!) / 2,
+    median: Number(((sorted[mid]! + sorted[Math.floor((values.length - 1) / 2)]!) / 2).toFixed(3)),
     p95: sorted[Math.ceil(sorted.length * .95) - 1]!
   }
 }

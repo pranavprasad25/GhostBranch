@@ -8,6 +8,30 @@ import { setTimeout as delay } from 'node:timers/promises'
 const exec = promisify(execFile)
 export type Compose = { file: string, port: number }
 
+type Manifest = {
+  volumes?: Record<string, { name?: string, external?: boolean }>
+  services?: Record<string, {
+    network_mode?: string
+    volumes?: Array<{ type: string }>
+    ports?: Array<{ host_ip?: string }>
+  }>
+}
+
+// Reserve teardown for project-scoped resources. Never let an explicitly
+// named database volume be removed by the cleanup of a generated stack.
+export function validateStack(config: Manifest, project: string) {
+  for (const volume of Object.values(config.volumes ?? {})) {
+    if (volume.external || !volume.name?.startsWith(project + '_')) throw Error('Use project-scoped volumes')
+  }
+  for (const service of Object.values(config.services ?? {})) {
+    if (service.network_mode === 'host' || service.ports?.some(port => port.host_ip !== '127.0.0.1')) {
+      throw Error('Publish Compose ports only on 127.0.0.1')
+    }
+    if (service.volumes?.some(mount => mount.type === 'bind')) throw Error('Use isolated volumes instead of bind mounts')
+  }
+  if (!config.services?.web) throw Error('Missing web service')
+}
+
 export async function withStack<T>(cwd: string, config: Compose, signal: AbortSignal,
   run: (origin: string) => Promise<T>) {
   const root = await realpath(cwd)
@@ -18,6 +42,8 @@ export async function withStack<T>(cwd: string, config: Compose, signal: AbortSi
   const docker = async (...args: string[]) => (await exec('docker', [
     'compose', '--project-name', project, '--file', file, ...args
   ], { cwd, windowsHide: true, maxBuffer: 8_000_000, timeout: 240000 })).stdout.trim()
+  signal.throwIfAborted()
+  validateStack(JSON.parse(await docker('config', '--format', 'json')), project)
   signal.throwIfAborted()
   try {
     await docker('up', '--build', '--detach', '--wait', '--wait-timeout', '120')

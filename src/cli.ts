@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
-import { writeFile } from 'node:fs/promises'
 import { hunt } from './hunt.js'
 import type { Engine } from './playback.js'
 import { benchmark } from './bench.js'
 import { readFileSync } from 'node:fs'
-import { mkdir, mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { environments, type Source } from './environments.js'
 import { readFlow, type Flow } from './flow.js'
@@ -78,8 +77,20 @@ async function main(signal: AbortSignal) {
   if (values.version) { console.log(version); return 0 }
   if (values.help || !process.argv.slice(2).length) { console.log(help); return 0 }
   const [command, a, b] = positionals
+  const allowed: Record<string, string[]> = {
+    mirror: [],
+    import: ['consent', 'flow'],
+    record: ['flow'],
+    demo: ['browser', 'out', 'redact', 'step', 'limit', 'ollama', 'tolerance', 'fail-on'],
+    compare: ['repo', 'flow', 'root', 'spa', 'build', 'port', 'compose', 'tolerance', 'browser', 'out', 'bench', 'redact', 'fail-on'],
+    hunt: ['repo', 'flow', 'root', 'spa', 'build', 'browser', 'out', 'step', 'limit', 'ollama', 'redact']
+  }
+  if (!command || !Object.hasOwn(allowed, command)) throw Error('Unknown command. Try --help.')
+  for (const key of Object.keys(values)) {
+    if (!allowed[command]!.includes(key)) throw Error('Unsupported option --' + key + ' for ' + command)
+  }
   if (command === 'mirror') {
-    if (!a || !b || positionals.length !== 3 || Object.keys(values).length) throw Error('Expected mirror <origin> <origin>')
+    if (!a || !b || positionals.length !== 3) throw Error('Expected mirror <origin> <origin>')
     await mirror(a, b, signal)
     return 0
   }
@@ -95,8 +106,9 @@ async function main(signal: AbortSignal) {
   if (values.tolerance?.trim() === '' || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
     throw Error('--tolerance must be a percentage from 0 to 100')
   }
-  const engine = values.browser ?? 'chromium'
-  if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit') throw Error('Unknown --browser')
+  const browser = values.browser ?? 'chromium'
+  if (browser !== 'chromium' && browser !== 'firefox' && browser !== 'webkit') throw Error('Unknown --browser')
+  const engine: Engine = browser
   const policy = values['fail-on'] ?? 'checks'
   if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
   const port = Number(values.port ?? 3000)
@@ -108,6 +120,9 @@ async function main(signal: AbortSignal) {
 
   const selected = command === 'hunt' || (command === 'demo' && values.step !== undefined)
   if (values.ollama && (!selected || values.redact)) throw Error('--ollama requires an unredacted hunt')
+  if ((selected || values.bench !== undefined) && (values.tolerance !== undefined || values['fail-on'] !== undefined)) {
+    throw Error('--fail-on and --tolerance apply only to comparisons')
+  }
   const number = Number(values.step)
   const limit = Number(values.limit ?? 100)
   if (selected && (!Number.isInteger(number) || number < 1 || !Number.isInteger(limit) || limit < 1 || limit > 10000)) {
@@ -122,7 +137,7 @@ async function main(signal: AbortSignal) {
     if (selected && 'urls' in source) throw Error('Hunt requires Git commits')
     const dir = await outputDirectory(values.out)
     if (selected && 'repo' in source) {
-      const result = await hunt(source, flow, signal, engine as Engine, {
+      const result = await hunt(source, flow, signal, engine, {
         model: values.ollama, step: number, limit, dir, redacted: !!values.redact
       })
       return result.status === 'verified' ? 0 : 3
@@ -130,7 +145,7 @@ async function main(signal: AbortSignal) {
     console.log('\n' + (values.redact ? 'Redacted journey' : flow.name) + ' · ' + flow.steps.length + ' steps')
     if (bench !== undefined) {
       const samples = await environments(source, signal, sites =>
-        benchmark(sites, flow, signal, engine as import('./playback.js').Engine, bench))
+        benchmark(sites, flow, signal, engine, bench))
       const path = join(dir, 'benchmark.json')
       await writeFile(path, JSON.stringify({ engine, warmups: 1, samples }, null, 2))
       console.table(samples.map((s, i) => ({ side: i ? 'candidate' : 'baseline',
@@ -138,7 +153,7 @@ async function main(signal: AbortSignal) {
       console.log('Benchmark:', path)
       return 0
     }
-    const result = await replay({ redacted: values.redact, engine: engine as import('./playback.js').Engine, source, flow, dir, signal, tolerance, progress(frame) {
+    const result = await replay({ redacted: values.redact, engine, source, flow, dir, signal, tolerance, progress(frame) {
       const status = frame.failed ? 'FAIL' : frame.sides.some(s => s.status === 'blocked') ?
         'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
       console.log(`  ${status}  ${frame.index}. ${values.redact ? frame.action : frame.title}  ${frame.differences.join(', ')}`.trimEnd())
@@ -154,7 +169,7 @@ async function main(signal: AbortSignal) {
   }
 
   if (command === 'record') {
-    if (positionals.length !== 2 || !a || !values.flow || gitOptions || values.browser || values.out || values.tolerance || values['fail-on']) {
+    if (positionals.length !== 2 || !a || !values.flow) {
       throw Error('Expected record <local-url> --flow new-file.json')
     }
     await record(a, values.flow, signal)
