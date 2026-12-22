@@ -99,7 +99,7 @@ export async function act(page: Page, origin: string, step: Step, timeout: numbe
         await el.waitFor({ state: 'visible' })
         let actual: string
         do {
-          actual = (await el.innerText({ timeout: Math.max(1, end - Date.now()) })).trim()
+          actual = (await el.innerText({ timeout: Math.max(250, end - Date.now()) })).trim()
           if (actual === step.value) return { status: 'passed', actual }
           await delay(50)
         } while (Date.now() < end)

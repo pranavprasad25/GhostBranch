@@ -22,19 +22,19 @@ async function probeOnce(browser: Browser, flow: Flow, origin: string, signal: A
   const page = await newPage(browser, flow)
   try {
     const drain = await observe(page, origin, flow.fixtures, flow.inspect?.jsonFields)
-    const events = []
+    const events: string[] = []
     for (const [i, step] of flow.steps.entries()) {
       signal.throwIfAborted()
       const outcome = await act(page, origin, step, flow.timeoutMs)
       if (outcome.status === 'error') return { verdict: 'skip', detail: 'Cannot execute step ' + (i + 1), attempts: 1 }
       await delay(flow.settleMs, undefined, { signal })
       const { batch, body } = drain()
-      events.push([batch.errors.sort(), batch.requests.sort(), body])
+      events.push(...batch.errors, ...batch.requests, ...body.split('\n').filter(Boolean))
       if (i === flow.steps.length - 1) {
         const pass = outcome.status === 'passed'
         return { verdict: pass ? 'pass' : 'fail', attempts: 1,
           detail: pass ? 'Expected text matched' : 'Expected text differed',
-          signature: fingerprint(JSON.stringify([outcome.actual, ...events])) }
+          signature: fingerprint(JSON.stringify([outcome.actual, ...events.sort()])) }
       }
     }
     throw Error('Missing check')

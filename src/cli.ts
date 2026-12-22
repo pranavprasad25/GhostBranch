@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { writeFile } from 'node:fs/promises'
+import { hunt } from './hunt.js'
+import type { Engine } from './playback.js'
 import { benchmark } from './bench.js'
 import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp } from 'node:fs/promises'
@@ -18,6 +20,8 @@ import { writeReport } from './report.js'
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const help = `GhostBranch ${version} · Replay one journey across two versions
 
+  ghostbranch hunt <good> <bad> --step 5 --flow journey.json
+  ghostbranch demo --step 5         Hunt the seeded coupon regression
   ghostbranch import session events.json samples.json --consent --flow new.json
   ghostbranch import har reviewed.har https://app.example --consent --flow new.json
   ghostbranch record http://localhost:3000 --flow journey.json
@@ -27,6 +31,8 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
 
   --bench <runs>          Benchmark two passing flows after warm-up (2–30 repetitions)
   --browser <engine>      chromium (default), firefox or webkit
+  --step <number>         Investigate this one-based expectText step (hunt or demo)
+  --limit <revisions>     First-parent audit limit (default 100)
   --redact                Keep summary evidence only, omit images, user text and URLs
   --repo <path>           Trusted Git repository (default current directory)
   --root <path>           Static site inside each checkout (default . or dist with --build)
@@ -38,7 +44,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   -h, --help              Show usage
   -v, --version           Show version
 
-Exit codes: 0 accepted, 1 policy failed, 2 invalid input or infrastructure error.`
+Exit codes: 0 accepted, 1 policy failed, 2 invalid input or infrastructure error, 3 inconclusive hunt.`
 
 async function outputDirectory(destination?: string) {
   if (destination !== undefined) {
@@ -58,7 +64,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
+      step: { type: 'string' }, limit: { type: 'string' }, bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -85,12 +91,26 @@ async function main(signal: AbortSignal) {
   if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
   const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
 
+  const selected = command === 'hunt' || (command === 'demo' && values.step !== undefined)
+  const number = Number(values.step)
+  const limit = Number(values.limit ?? 100)
+  if (selected && (!Number.isInteger(number) || number < 1 || !Number.isInteger(limit) || limit < 1 || limit > 10000)) {
+    throw Error('Hunt requires --step and an audit limit between 1 and 10000')
+  }
+  if (!selected && (values.step || values.limit)) throw Error('Use hunt or demo for a history search')
   const bench = values.bench === undefined ? undefined : Number(values.bench)
   if (bench !== undefined && (command !== 'compare' || !Number.isInteger(bench) || bench < 2 || bench > 30)) {
     throw Error('Use compare --bench with 2–30 repetitions')
   }
   async function compare(source: Source, flow: Flow, rule: Policy) {
+    if (selected && 'urls' in source) throw Error('Hunt requires Git commits')
     const dir = await outputDirectory(values.out)
+    if (selected && 'repo' in source) {
+      const result = await hunt(source, flow, signal, engine as Engine, {
+        step: number, limit, dir, redacted: !!values.redact
+      })
+      return result.status === 'verified' ? 0 : 3
+    }
     console.log('\n' + (values.redact ? 'Redacted journey' : flow.name) + ' · ' + flow.steps.length + ' steps')
     if (bench !== undefined) {
       const samples = await environments(source, signal, sites =>
@@ -107,6 +127,7 @@ async function main(signal: AbortSignal) {
         'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
       console.log(`  ${status}  ${frame.index}. ${values.redact ? frame.action : frame.title}  ${frame.differences.join(', ')}`.trimEnd())
     } })
+    if (command === 'demo') result.demo = true
     await writeReport(dir, result)
     const summary = result.summary
     console.log('\nFirst difference:', summary.firstDifference ?? 'none')
@@ -127,7 +148,7 @@ async function main(signal: AbortSignal) {
     if (positionals.length !== 1 || gitOptions || values.flow) throw Error('Demo uses its own revisions and flow')
     return demo((source, flow) => compare(source, flow, values['fail-on'] ? policy : 'none'))
   }
-  if (command !== 'compare' || !a || !b || positionals.length !== 3 || !values.flow) {
+  if ((command !== 'compare' && command !== 'hunt') || !a || !b || positionals.length !== 3 || !values.flow) {
     throw Error('Expected compare <base> <candidate> --flow journey.json. Try --help.')
   }
   const flow = await readFlow(values.flow)

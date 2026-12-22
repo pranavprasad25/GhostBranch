@@ -22,6 +22,7 @@ export type Frame = {
 }
 export type Result = {
   engine: import('./playback.js').Engine
+  demo?: boolean
   version: 1
   created: string
   name: string
