@@ -112,6 +112,11 @@ function choose(index, reveal = true) {
   el('title').textContent = frame.title
   el('prev').disabled = index === 0
   el('next').disabled = index === frames.length - 1
+  const investigation = frame.action === 'expectText' && frame.sides[0].status === 'passed' &&
+    frame.sides[1].status === 'failed' && sites.every(site => site.commit)
+  el('hunt').hidden = !investigation
+  if (investigation) el('command').textContent = 'ghostbranch hunt ' + sites.map(s => s.commit).join(' ') +
+    ' --step ' + frame.index + ' --browser ' + result.engine + ' --flow YOUR_FLOW.json'
   const tags = frame.differences.map(d => node('span', d, 'tag change'))
   if (frame.domLine) tags.push(node('span', 'First changed element ' + frame.domLine, 'tag'))
   if (frame.ariaLine) tags.push(node('span', 'First changed ARIA line ' + frame.ariaLine, 'tag'))

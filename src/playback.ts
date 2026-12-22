@@ -48,7 +48,7 @@ export async function newPage(browser: Browser, flow: Pick<Flow, 'viewport' | 't
   return context.newPage()
 }
 
-function locate(page: Page, target: Target) {
+export function locate(page: Page, target: Target) {
   if (typeof target === 'string') return page.locator('css=' + target)
   if ('testId' in target) return page.getByTestId(target.testId)
   if ('label' in target) return page.getByLabel(target.label, { exact: true })
