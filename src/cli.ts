@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
+import { writeFile } from 'node:fs/promises'
+import { benchmark } from './bench.js'
 import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import type { Source } from './environments.js'
+import { environments, type Source } from './environments.js'
 import { readFlow, type Flow } from './flow.js'
 import { localOrigin } from './server.js'
 import { replay } from './runner.js'
@@ -23,6 +25,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   ghostbranch compare <base> <candidate> --flow journey.json
   ghostbranch compare http://localhost:3000 http://localhost:3001 --flow journey.json
 
+  --bench <runs>          Benchmark two passing flows after warm-up (2–30 repetitions)
   --browser <engine>      chromium (default), firefox or webkit
   --redact                Keep summary evidence only, omit images, user text and URLs
   --repo <path>           Trusted Git repository (default current directory)
@@ -55,7 +58,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
+      bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -82,9 +85,23 @@ async function main(signal: AbortSignal) {
   if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
   const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
 
+  const bench = values.bench === undefined ? undefined : Number(values.bench)
+  if (bench !== undefined && (command !== 'compare' || !Number.isInteger(bench) || bench < 2 || bench > 30)) {
+    throw Error('Use compare --bench with 2–30 repetitions')
+  }
   async function compare(source: Source, flow: Flow, rule: Policy) {
     const dir = await outputDirectory(values.out)
     console.log('\n' + (values.redact ? 'Redacted journey' : flow.name) + ' · ' + flow.steps.length + ' steps')
+    if (bench !== undefined) {
+      const samples = await environments(source, signal, sites =>
+        benchmark(sites, flow, signal, engine as import('./playback.js').Engine, bench))
+      const path = join(dir, 'benchmark.json')
+      await writeFile(path, JSON.stringify({ engine, warmups: 1, samples }, null, 2))
+      console.table(samples.map((s, i) => ({ side: i ? 'candidate' : 'baseline',
+        medianMs: s.latencyMs.median, p95Ms: s.latencyMs.p95, medianJsHeapBytes: s.jsHeapBytes?.median ?? 'n/a' })))
+      console.log('Benchmark:', path)
+      return 0
+    }
     const result = await replay({ redacted: values.redact, engine: engine as import('./playback.js').Engine, source, flow, dir, signal, tolerance, progress(frame) {
       const status = frame.failed ? 'FAIL' : frame.sides.some(s => s.status === 'blocked') ?
         'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
