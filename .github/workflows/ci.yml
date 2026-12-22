@@ -27,5 +27,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps --only-shell chromium
+      - if: runner.os == 'Windows'
+        run: npx playwright install --only-shell chromium
       - run: npm test

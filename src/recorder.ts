@@ -12,6 +12,8 @@ function listen() {
   const sensitive = 'input[type="password" i],input[type="file" i],[autocomplete*="password" i],' +
     '[autocomplete="one-time-code" i],[autocomplete^="cc-" i],[data-ghostbranch-private]'
   const excluded = (el: Element) => el.closest(sensitive) || el.closest('label')?.control?.matches(sensitive)
+  // Label clicks on checkboxes also produce a second click on the control.
+  // Preserve just the control click so replay toggles exactly once.
 
   function target(el: Element): Target {
     const id = el.getAttribute('data-testid')
@@ -72,11 +74,18 @@ function listen() {
 
 export async function installRecorder(page: Page, start: URL, finish: () => void) {
   const steps: Step[] = [{ action: 'goto', path: start.pathname + start.hash }]
+  let invalid: Error | undefined
   await observe(page, start.origin)
   await page.exposeBinding('ghostbranchRecord', ({ frame }, input: unknown) => {
     if (frame !== page.mainFrame() || new URL(frame.url()).origin !== start.origin) return
     if (input === 'finish') return finish()
-    const step = parseFlow({ name: 'Record', steps: [steps[0], input] }).steps[1]!
+    let step: Step
+    try {
+      step = parseFlow({ name: 'Record', steps: [steps[0], input] }).steps[1]!
+    } catch {
+      invalid = Error('An action exceeded the flow limits or had an unsupported target. Shorten the selection and retry.')
+      return finish()
+    }
     const previous = steps.at(-1)
     if (step.action === 'fill' && previous?.action === 'fill' &&
       JSON.stringify(step.target) === JSON.stringify(previous.target)) {
@@ -88,12 +97,13 @@ export async function installRecorder(page: Page, start: URL, finish: () => void
     if (steps.length >= 100) finish()
   })
   await page.addInitScript(listen)
-  return steps
+  return { steps, validate() { if (invalid) throw invalid } }
 }
 
 export async function record(url: string, file: string, signal: AbortSignal) {
   const start = new URL(url)
   localOrigin(start.origin)
+  parseFlow({ name: 'Start', steps: [{ action: 'goto', path: start.pathname + start.hash }] })
   if (start.username || start.password || start.search || !url.startsWith('http')) {
     throw Error('Use a local HTTP(S) recording URL without credentials or query parameters')
   }
@@ -105,13 +115,14 @@ export async function record(url: string, file: string, signal: AbortSignal) {
     const page = await newPage(browser, { viewport, timeoutMs: 15000 })
     let finish!: () => void
     const stopped = new Promise<void>(resolve => { finish = resolve })
-    const steps = await installRecorder(page, start, finish)
+    const recording = await installRecorder(page, start, finish)
     page.on('close', finish)
     const response = await page.goto(start.href, { waitUntil: 'domcontentloaded' })
     if (!response?.ok()) throw Error('Recording page could not load')
     await stopped
     signal.throwIfAborted()
-    return steps
+    recording.validate()
+    return recording.steps
   })
   const flow = { name: 'Recorded journey', viewport, steps }
   parseFlow(flow)

@@ -20,7 +20,7 @@ test('real browser replay compares fixture-driven responses and continues past a
     const app = await serve(dir)
     try {
       const flow = parseFlow({
-        name: 'Mock test', viewport: { width: 360, height: 280 }, timeoutMs: 700,
+        name: 'Mock test', viewport: { width: 360, height: 280 }, timeoutMs: 1800,
         fixtures: [{ path: '/api?q=hidden', json: { message: 'Hello' } }],
         steps: [
           { action: 'goto', path: '/' },

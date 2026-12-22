@@ -22,7 +22,7 @@ test('record a journey, coalesce typing, skip secrets and replay the exported ac
         const page = await newPage(browser, { viewport: { width: 640, height: 480 }, timeoutMs: 3000 })
         let finish
         const done = new Promise(resolve => { finish = resolve })
-        const steps = await installRecorder(page, new URL(server.origin), finish)
+        const recording = await installRecorder(page, new URL(server.origin), finish)
         await page.goto(server.origin)
         await page.locator('#name').pressSequentially('Joe')
         await page.locator('input[type=password]').fill('do-not-record')
@@ -31,7 +31,8 @@ test('record a journey, coalesce typing, skip secrets and replay the exported ac
         await page.getByTestId('message').click({ modifiers: ['Alt'] })
         await page.keyboard.press('F8')
         await done
-        return steps
+        recording.validate()
+        return recording.steps
       })
       assert.deepEqual(steps.map(s => s.action), ['goto', 'fill', 'select', 'click', 'expectText'])
       assert.equal(steps[1].value, 'Joe')

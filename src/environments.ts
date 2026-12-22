@@ -40,7 +40,12 @@ export async function environments<T>(
       const { ref, commit, directory } = pair[i]
       if (build) await buildSite(directory, signal)
       signal.throwIfAborted()
-      const server = await serve(await webRoot(directory, root), spa)
+      const site = await webRoot(directory, root).catch((cause: NodeJS.ErrnoException) => {
+        if (cause.code !== 'ENOENT') throw cause
+        throw new Error('Cannot find the web root or index.html for ' + ref +
+          '. Check --root ' + JSON.stringify(root) + ' or use --build for a trusted npm app.', { cause })
+      })
+      const server = await serve(site, spa)
       servers.push(server)
       return { ref, commit, origin: server.origin }
     }

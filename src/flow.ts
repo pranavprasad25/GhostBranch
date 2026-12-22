@@ -2,9 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 
 const name = z.string().trim().min(1).max(200)
+const selector = z.string().trim().min(1).max(4096)
 const path = z.string().regex(/^\/(?!\/)[^\\\s]*$/, 'Expected a local path starting with a single slash')
 const target = z.union([
-  name,
+  selector,
   z.strictObject({ testId: name }),
   z.strictObject({ label: name }),
   z.strictObject({
@@ -41,7 +42,7 @@ const schema = z.strictObject({
   }).default({ width: 1200, height: 760 }),
   timeoutMs: z.int().min(100).max(30000).default(4000),
   settleMs: z.int().min(0).max(2000).default(120),
-  mask: z.array(name).max(40).default([]),
+  mask: z.array(selector).max(40).default([]),
   fixtures: z.array(fixture).max(100).default([]),
   steps: z.array(step).min(1).max(100)
 }).superRefine(({ steps, fixtures }, ctx) => {
