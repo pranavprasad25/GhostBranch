@@ -1,0 +1,71 @@
+import { readFile } from 'node:fs/promises'
+import { z } from 'zod'
+
+const name = z.string().trim().min(1).max(200)
+const path = z.string().regex(/^\/(?!\/)[^\\\s]*$/, 'Expected a local path starting with a single slash')
+const target = z.union([
+  name,
+  z.strictObject({ testId: name }),
+  z.strictObject({ label: name }),
+  z.strictObject({
+    role: z.enum(['button', 'checkbox', 'combobox', 'heading', 'link', 'menuitem', 'option',
+      'radio', 'searchbox', 'switch', 'tab', 'textbox']),
+    name
+  }),
+])
+const base = { title: name.optional() }
+const targeted = { ...base, target }
+const step = z.discriminatedUnion('action', [
+  z.strictObject({ ...base, action: z.literal('goto'), path }),
+  z.strictObject({ ...targeted, action: z.literal('click') }),
+  z.strictObject({ ...targeted, action: z.literal('fill'), value: z.string().max(10000) }),
+  z.strictObject({ ...targeted, action: z.literal('select'), value: z.string() }),
+  z.strictObject({ ...targeted, action: z.literal('press'), key: name }),
+  z.strictObject({ ...targeted, action: z.literal('visible') }),
+  z.strictObject({ ...targeted, action: z.literal('expectText'), value: z.string() }),
+  z.strictObject({ ...base, action: z.literal('scroll'), y: z.int().min(0), x: z.int().min(0).default(0) }),
+  z.strictObject({ ...base, action: z.literal('wait'), ms: z.int().min(1).max(5000) })
+])
+
+const fixture = z.strictObject({
+  method: z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']).default('GET'),
+  path,
+  status: z.int().min(200).max(599).default(200),
+  json: z.json()
+})
+const schema = z.strictObject({
+  name,
+  viewport: z.strictObject({
+    width: z.int().min(320).max(2560),
+    height: z.int().min(240).max(1600)
+  }).default({ width: 1200, height: 760 }),
+  timeoutMs: z.int().min(100).max(30000).default(4000),
+  settleMs: z.int().min(0).max(2000).default(120),
+  mask: z.array(name).max(40).default([]),
+  fixtures: z.array(fixture).max(100).default([]),
+  steps: z.array(step).min(1).max(100)
+}).superRefine(({ steps, fixtures }, ctx) => {
+  if (steps[0]?.action !== 'goto') {
+    ctx.addIssue({ code: 'custom', message: 'Start with a goto step', path: ['steps', 0] })
+  }
+  const seen = new Set<string>()
+  fixtures.forEach((item, i) => {
+    const key = item.method + ' ' + item.path
+    if (seen.has(key)) ctx.addIssue({ code: 'custom', message: 'Duplicate fixture', path: ['fixtures', i] })
+    seen.add(key)
+  })
+})
+
+export type Flow = z.infer<typeof schema>
+export type Step = z.infer<typeof step>
+export type Target = z.infer<typeof target>
+
+export function parseFlow(input: unknown): Flow {
+  const result = schema.safeParse(input)
+  if (!result.success) throw new Error('Invalid flow\n' + z.prettifyError(result.error))
+  return result.data
+}
+
+export async function readFlow(file: string): Promise<Flow> {
+  return parseFlow(JSON.parse(await readFile(file, 'utf8')))
+}
