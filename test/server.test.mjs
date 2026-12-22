@@ -24,6 +24,7 @@ test('loopback hosting handles deep links, rejects dotfiles and follows no escap
     const app = await serve(await webRoot(dir, 'web'), true)
     try {
       const page = await fetch(app.origin + '/deep/link', { headers: { accept: 'text/html' } })
+      assert.match(page.headers.get('content-type'), /^text\/html/)
       assert.equal(await page.text(), 'home')
       assert.equal((await fetch(app.origin + '/unknown.js')).status, 404)
       for (const path of ['/%2Ehidden', '/..%2fprivate.txt', '/link/private.txt']) {

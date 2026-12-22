@@ -1,6 +1,6 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { contentType } from 'mime-types'
 
 export function localOrigin(input: string): string {
@@ -48,7 +48,7 @@ export async function serve(directory: string, spa = false) {
       if (!inside(root, actual)) return fail(res, 403)
       const body = await readFile(actual)
       res.writeHead(200, {
-        'Content-Type': contentType(actual) || 'application/octet-stream',
+        'Content-Type': contentType(extname(actual)) || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store'
       }).end(body)
