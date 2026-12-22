@@ -10,6 +10,24 @@ permissions:
   contents: read
 
 jobs:
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run build
+      - run: node --test test/deep.test.mjs
+        env:
+          GHOSTBRANCH_TEST_ENGINES: firefox,webkit
+      - run: node dist/cli.js compare HEAD HEAD --browser firefox --root examples/checkout --flow examples/checkout.flow.json --fail-on any
+      - run: node dist/cli.js compare HEAD HEAD --browser webkit --root examples/checkout --flow examples/checkout.flow.json --fail-on any
   verify:
     name: Chromium on ${{ matrix.os }}
     strategy:
