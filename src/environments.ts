@@ -1,0 +1,53 @@
+import { spawn } from 'node:child_process'
+import { withRevisions, type Pair } from './git.js'
+import { serve, webRoot, localOrigin } from './server.js'
+
+export type Site = { ref: string, commit?: string, origin: string }
+export type Source =
+  | { urls: Pair<string> }
+  | { repo: string, refs: Pair<string>, root: string, build: boolean, spa: boolean }
+
+async function buildSite(cwd: string, signal: AbortSignal) {
+  // These commands are intentionally fixed. No arguments come from a flow or revision name.
+  for (const args of [['ci', '--no-audit', '--no-fund'], ['run', 'build']]) {
+    signal.throwIfAborted()
+    await new Promise<void>((ok, fail) => {
+      const child = spawn('npm', args, {
+        cwd, windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'],
+        shell: process.platform === 'win32'
+      })
+      child.once('error', fail)
+      child.once('exit', (code, sig) => {
+        if (code === 0) ok()
+        else fail(Error('npm ' + args.join(' ') + ' failed (' + (sig ?? code) + ')'))
+      })
+    })
+  }
+}
+
+export async function environments<T>(
+  source: Source, signal: AbortSignal, use: (sites: Pair<Site>) => Promise<T>
+): Promise<T> {
+  signal.throwIfAborted()
+  if ('urls' in source) {
+    const site = (ref: string) => ({ ref, origin: localOrigin(ref) })
+    return use([site(source.urls[0]), site(source.urls[1])])
+  }
+  const { build, root, spa } = source
+  return withRevisions(source.repo, source.refs, async pair => {
+    const servers: Awaited<ReturnType<typeof serve>>[] = []
+    async function prepare(i: 0 | 1) {
+      const { ref, commit, directory } = pair[i]
+      if (build) await buildSite(directory, signal)
+      signal.throwIfAborted()
+      const server = await serve(await webRoot(directory, root), spa)
+      servers.push(server)
+      return { ref, commit, origin: server.origin }
+    }
+    try {
+      return await use([await prepare(0), await prepare(1)])
+    } finally {
+      await Promise.all(servers.map(server => server.close()))
+    }
+  })
+}
