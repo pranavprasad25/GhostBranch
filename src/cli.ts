@@ -8,12 +8,14 @@ import { readFlow, type Flow } from './flow.js'
 import { localOrigin } from './server.js'
 import { replay } from './runner.js'
 import { exitCode, type Policy } from './results.js'
+import { record } from './recorder.js'
 import { demo } from './demo.js'
 import { writeReport } from './report.js'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const help = `GhostBranch ${version} · Replay one journey across two versions
 
+  ghostbranch record http://localhost:3000 --flow journey.json
   ghostbranch demo                  Run the seeded checkout comparison (report only)
   ghostbranch compare <base> <candidate> --flow journey.json
   ghostbranch compare http://localhost:3000 http://localhost:3001 --flow journey.json
@@ -81,6 +83,13 @@ async function main(signal: AbortSignal) {
     return exitCode(summary, rule)
   }
 
+  if (command === 'record') {
+    if (positionals.length !== 2 || !a || !values.flow || gitOptions || values.out || values.tolerance || values['fail-on']) {
+      throw Error('Expected record <local-url> --flow new-file.json')
+    }
+    await record(a, values.flow, signal)
+    return 0
+  }
   if (command === 'demo') {
     if (positionals.length !== 1 || gitOptions || values.flow) throw Error('Demo uses its own revisions and flow')
     return demo((source, flow) => compare(source, flow, values['fail-on'] ? policy : 'none'))
