@@ -1,0 +1,9 @@
+{
+  "name": "Each backend has its own SQLite volume",
+  "steps": [
+    { "action": "goto", "path": "/" },
+    { "action": "expectText", "target": "h1", "value": "Visit 1" },
+    { "action": "goto", "path": "/" },
+    { "action": "expectText", "target": "h1", "value": "Visit 2" }
+  ]
+}

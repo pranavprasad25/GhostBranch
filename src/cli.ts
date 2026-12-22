@@ -39,6 +39,8 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   --redact                Keep summary evidence only, omit images, user text and URLs
   --repo <path>           Trusted Git repository (default current directory)
   --root <path>           Static site inside each checkout (default . or dist with --build)
+  --compose <file>        Start two trusted Docker Compose projects with service web
+  --port <number>         Container port of web (default 3000)
   --build                 Execute npm ci and npm run build in both trusted checkouts
   --spa                   Use index.html for missing HTML routes
   --out <directory>       New run directory (default .ghostbranch/run-*)
@@ -69,7 +71,7 @@ async function main(signal: AbortSignal) {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
       ollama: { type: 'string' }, step: { type: 'string' }, limit: { type: 'string' }, bench: { type: 'string' }, redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
-      build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
+      compose: { type: 'string' }, port: { type: 'string' }, build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
     }
   })
@@ -97,7 +99,12 @@ async function main(signal: AbortSignal) {
   if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit') throw Error('Unknown --browser')
   const policy = values['fail-on'] ?? 'checks'
   if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
-  const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
+  const port = Number(values.port ?? 3000)
+  if ((values.port && !values.compose) || (values.compose && (command !== 'compare' || values.root ||
+      values.build || values.spa || values.bench || !Number.isInteger(port) || port < 1 || port > 65535))) {
+    throw Error('--compose needs a Git comparison and a valid container port without static build or benchmark flags')
+  }
+  const gitOptions = values.compose || values.repo !== undefined || values.root !== undefined || values.build || values.spa
 
   const selected = command === 'hunt' || (command === 'demo' && values.step !== undefined)
   if (values.ollama && (!selected || values.redact)) throw Error('--ollama requires an unredacted hunt')
@@ -166,6 +173,7 @@ async function main(signal: AbortSignal) {
     return compare({ urls: [localOrigin(a), localOrigin(b)] }, flow, policy)
   }
   return compare({
+    compose: values.compose ? { file: values.compose, port } : undefined,
     repo: resolve(values.repo ?? '.'), refs: [a, b], build: !!values.build, spa: !!values.spa,
     root: values.root ?? (values.build ? 'dist' : '.')
   }, flow, policy)

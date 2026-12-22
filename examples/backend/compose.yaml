@@ -1,0 +1,9 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1::3000"
+    volumes:
+      - data:/var/lib/demo
+volumes:
+  data: {}
