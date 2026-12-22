@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Side B Records</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#f7f6f3;color:#22211f;font:18px/1.45 Arial,sans-serif}
+    main {width:660px; margin:30px auto}
+    header,section,footer,form {display:flex;align-items:center;justify-content:space-between;gap:18px}
+    header {margin-bottom:16px;font-size:17px;font-weight:700;letter-spacing:-.3px}
+    small {font:600 13px/1.5 monospace;text-transform:uppercase;letter-spacing:1.2px;color:#625f59}
+    article {border:1px solid #dfded8;border-radius:20px;background:white;padding:26px 30px}
+    section {justify-content:start;gap:26px;margin-bottom:24px}
+    h1 {font-size:31px;letter-spacing:-1.3px;margin:0}
+    p {margin:1px 0 12px;color:#62615e}
+    button,input {border:0;border-radius:9px;font:inherit;padding:12px 18px}
+    button {cursor:pointer;font-weight:600}
+    #open {background:#efede8;color:#312f2c;width:100%;text-align:left}
+    #apply {background:#08775e;color:white;min-width:140px}
+    input {background:#f9f9f8;border:1px solid #c9c8c4;min-width:0;flex:1}
+    form {gap:10px}
+    footer {border-top:1px solid #e2e1df;margin-top:23px;padding-top:16px;font-weight:bold}
+    output {font-size:32px;letter-spacing:-1px}
+    #note {color:#08644e;font-size:16px;font-weight:bold}
+    [hidden] {display:none}
+  </style>
+</head>
+<body>
+<main>
+  <header><span>◉ &nbsp;Side B Records</span><small>Secure checkout</small></header>
+  <article>
+    <section>
+      <svg width="204" height="150" viewBox="0 0 204 150" aria-label="Vinyl with orange record sleeve">
+        <circle cx="128" cy="75" r="73" fill="#222127"/>
+        <g fill="none" stroke="#474548"><circle cx="128" cy="75" r="59"/><circle cx="128" cy="75" r="63"/>
+          <circle cx="128" cy="75" r="53"/><circle cx="128" cy="75" r="46"/></g>
+        <circle cx="128" cy="75" r="25" fill="#fbcc78"/>
+        <rect width="145" height="150" fill="#fc693e" rx="3"/>
+        <path d="M0 126L90 42L145 106V150H0Z" fill="#993449"/>
+        <path d="M0 150V96L38 74L131 150Z" fill="#192f3a"/>
+        <circle cx="39" cy="49" r="19" fill="#ffdc94"/>
+        <text x="9" y="19" fill="#32252b" font-family="monospace" font-weight="bold" font-size="11">SOLAR / DRIFT</text>
+      </svg>
+      <div>
+        <small>Vinyl · LP / 01</small>
+        <h1>Solar Drift</h1>
+        <p>Limited orange pressing</p>
+        <strong>₹1,000</strong>
+      </div>
+    </section>
+    <button id="open">+ Add a coupon</button>
+    <form hidden>
+      <input aria-label="Coupon" placeholder="Coupon code" autocomplete="off">
+      <button id="apply">Apply</button>
+    </form>
+    <footer><div>Total <div id="note"></div></div><output data-testid="total">₹1,000</output></footer>
+  </article>
+</main>
+<script>
+  const form = document.querySelector('form')
+  document.querySelector('#open').onclick = event => {
+    event.target.hidden = true
+    form.hidden = false
+  }
+  form.onsubmit = async event => {
+    event.preventDefault()
+    const code = document.querySelector('input').value
+    const data = await (await fetch('/coupon?code=' + encodeURIComponent(code))).json()
+    const total = 1000 * (1 - (data.percent ?? 0) / 100)
+    document.querySelector('output').textContent = '₹' + total.toLocaleString('en-IN')
+    document.querySelector('#note').textContent = 'Coupon applied'
+  }
+</script>
+</body>
+</html>
