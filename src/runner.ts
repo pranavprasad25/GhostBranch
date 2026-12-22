@@ -1,3 +1,4 @@
+import { redact } from './privacy.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -11,6 +12,7 @@ import { act, newPage, screenshot, title, withBrowser, type Engine, type Outcome
 import { classify, summarize, type Frame, type Result, type Snapshot } from './results.js'
 
 type Options = {
+  redacted?: boolean
   engine?: Engine
   source: Source
   flow: Flow
@@ -31,7 +33,7 @@ export async function replay(options: Options): Promise<Result> {
       const open = async (i: 0 | 1) => {
         const page = await newPage(browser, flow)
         const origin = sites[i].origin
-        return { page, origin, drain: await observe(page, origin, flow.fixtures), blocked: false }
+        return { page, origin, drain: await observe(page, origin, flow.fixtures, flow.inspect?.jsonFields), blocked: false }
       }
       const pair = await Promise.all([open(0), open(1)])
       for (const step of flow.steps) {
@@ -39,6 +41,7 @@ export async function replay(options: Options): Promise<Result> {
         const index = frames.length + 1
         const prefix = 'frames/' + String(index).padStart(3, '0')
         const save = async (tag: string, image: Buffer) => {
+          if (options.redacted) return undefined
           const file = prefix + '-' + tag + '.png'
           await writeFile(join(dir, file), image, { flag: 'wx' })
           return file
@@ -54,13 +57,14 @@ export async function replay(options: Options): Promise<Result> {
         }
         const actions = await Promise.all([perform(0), perform(1)])
         await delay(flow.settleMs, undefined, { signal })
-        const capture = async (i: 0 | 1): Promise<{ snapshot: Snapshot, png?: Buffer, tree?: Awaited<ReturnType<typeof inspect>> }> => {
+        const capture = async (i: 0 | 1): Promise<{ snapshot: Snapshot, body?: string, png?: Buffer, tree?: Awaited<ReturnType<typeof inspect>> }> => {
           const { page, drain } = pair[i]
           const outcome = actions[i]
           if (outcome.status === 'blocked') return { snapshot: { ...outcome, ...emptyEvidence() } }
           const png = page.isClosed() ? undefined : await screenshot(page, flow)
+          const { batch, body } = drain()
           const snapshot: Snapshot = {
-            ...outcome, ...drain(), path: new URL(page.url()).pathname,
+            ...outcome, ...batch, path: new URL(page.url()).pathname,
             image: png && await save(i ? 'candidate' : 'baseline', png)
           }
           if (page.isClosed()) {
@@ -68,12 +72,13 @@ export async function replay(options: Options): Promise<Result> {
             snapshot.message = 'Page closed'
             pair[i].blocked = true
           }
-          return { snapshot, png, tree: png && await inspect(page, flow.inspect) }
+          return { snapshot, body, png, tree: png && await inspect(page, flow.inspect) }
         }
         const [left, right] = await Promise.all([capture(0), capture(1)])
         const compared = left.png && right.png ? compareImages(left.png, right.png, tolerance) : undefined
         const frame = classify({
           index, title: title(step), action: step.action, sides: [left.snapshot, right.snapshot],
+          responseChanged: !!flow.inspect?.jsonFields && (left.body ?? '') !== (right.body ?? ''),
           domLine: firstDelta(left.tree?.dom, right.tree?.dom),
           ariaLine: firstDelta(left.tree?.accessibility, right.tree?.accessibility),
           visual: compared?.visual, diff: compared && await save('diff', compared.image)
@@ -89,6 +94,7 @@ export async function replay(options: Options): Promise<Result> {
     version: 1, engine: options.engine ?? 'chromium', created, name: flow.name, viewport: flow.viewport,
     sites, tolerance, frames, summary: summarize(frames)
   }
-  await writeFile(join(dir, 'result.json'), JSON.stringify(result, null, 2) + '\n', { flag: 'wx' })
-  return result
+  const output = options.redacted ? redact(result) : result
+  await writeFile(join(dir, 'result.json'), JSON.stringify(output, null, 2) + '\n', { flag: 'wx' })
+  return output
 }

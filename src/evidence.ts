@@ -1,3 +1,4 @@
+import { project } from './privacy.js'
 import type { Page } from 'playwright'
 import type { Flow } from './flow.js'
 
@@ -11,7 +12,11 @@ export function emptyEvidence(): Evidence {
 }
 
 // Only record routes and outcomes. Never serialize cookies, payloads or headers.
-export async function observe(page: Page, origin: string, fixtures: Flow['fixtures'] = []) {
+export async function observe(page: Page, origin: string, fixtures: Flow['fixtures'] = [], fields?: string[]) {
+  let bodies: string[] = []
+  function capture(method: string, path: string, body: unknown) {
+    if (fields && bodies.length < 200) bodies.push(method + ' ' + path + ' ' + project(body, fields))
+  }
   const context = page.context()
   let pending = emptyEvidence()
   const label = (url: URL) => url.origin === origin ? url.pathname : '[external]'
@@ -46,6 +51,7 @@ export async function observe(page: Page, origin: string, fixtures: Flow['fixtur
     }
     const mock = fixtures.find(f => f.method === req.method() && f.path === url.pathname + url.search)
     if (mock) {
+      capture(req.method(), url.pathname, mock.json)
       return route.fulfill({ status: mock.status, contentType: 'application/json', body: JSON.stringify(mock.json) })
     }
     try {
@@ -56,6 +62,13 @@ export async function observe(page: Page, origin: string, fixtures: Flow['fixtur
         if (res.status() >= 300 && res.status() < 400 && location && new URL(location, url).origin !== origin) {
           problem('Outside redirect blocked')
           return await route.abort('blockedbyclient')
+        }
+        if (fields && /[+/]json\b/i.test(res.headers()['content-type'] ?? '')) {
+          try {
+            const bytes = await res.body()
+            if (bytes.length > 1_000_000) problem('JSON comparison size limit exceeded')
+            else capture(req.method(), url.pathname, JSON.parse(bytes.toString('utf8')))
+          } catch { problem('JSON response unavailable') }
         }
         await route.fulfill({ response: res })
       } finally {
@@ -68,6 +81,8 @@ export async function observe(page: Page, origin: string, fixtures: Flow['fixtur
   return function drain() {
     const batch = pending
     pending = emptyEvidence()
-    return batch
+    const body = bodies.sort().join('\n')
+    bodies = []
+    return { batch, body }
   }
 }

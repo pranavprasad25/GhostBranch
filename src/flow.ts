@@ -37,6 +37,7 @@ const fixture = z.strictObject({
 const schema = z.strictObject({
   name,
   inspect: z.strictObject({
+    jsonFields: z.array(z.string().regex(/^[\w-]+(?:\.[\w-]+)*$/)).min(1).max(50).optional(),
     dom: z.boolean().optional(),
     accessibility: z.boolean().optional()
   }).optional(),

@@ -24,6 +24,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   ghostbranch compare http://localhost:3000 http://localhost:3001 --flow journey.json
 
   --browser <engine>      chromium (default), firefox or webkit
+  --redact                Keep summary evidence only, omit images, user text and URLs
   --repo <path>           Trusted Git repository (default current directory)
   --root <path>           Static site inside each checkout (default . or dist with --build)
   --build                 Execute npm ci and npm run build in both trusted checkouts
@@ -54,7 +55,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      consent: { type: 'boolean' }, browser: { type: 'string' },
+      redact: { type: 'boolean' }, consent: { type: 'boolean' }, browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -83,11 +84,11 @@ async function main(signal: AbortSignal) {
 
   async function compare(source: Source, flow: Flow, rule: Policy) {
     const dir = await outputDirectory(values.out)
-    console.log('\n' + flow.name + ' · ' + flow.steps.length + ' steps')
-    const result = await replay({ engine: engine as import('./playback.js').Engine, source, flow, dir, signal, tolerance, progress(frame) {
+    console.log('\n' + (values.redact ? 'Redacted journey' : flow.name) + ' · ' + flow.steps.length + ' steps')
+    const result = await replay({ redacted: values.redact, engine: engine as import('./playback.js').Engine, source, flow, dir, signal, tolerance, progress(frame) {
       const status = frame.failed ? 'FAIL' : frame.sides.some(s => s.status === 'blocked') ?
         'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
-      console.log(`  ${status}  ${frame.index}. ${frame.title}  ${frame.differences.join(', ')}`.trimEnd())
+      console.log(`  ${status}  ${frame.index}. ${values.redact ? frame.action : frame.title}  ${frame.differences.join(', ')}`.trimEnd())
     } })
     await writeReport(dir, result)
     const summary = result.summary
