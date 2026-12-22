@@ -1,0 +1,68 @@
+name: GhostBranch review
+description: Compare two static Git revisions in Chromium and retain a redacted review
+inputs:
+  base:
+    description: Baseline commit present in the checkout
+    required: true
+  candidate:
+    description: Candidate commit present in the checkout
+    required: true
+  flow:
+    description: Synthetic journey path relative to the checkout
+    required: true
+  root:
+    description: Committed static site directory
+    default: '.'
+  fail-on:
+    description: checks, any or none
+    default: checks
+  retention-days:
+    description: Redacted artifact retention in days (1 to 30)
+    default: '3'
+  artifact-name:
+    description: Unique artifact name for this job
+    default: ghostbranch-review
+runs:
+  using: composite
+  steps:
+    - name: Prepare the review runner
+      shell: bash
+      run: |
+        set -eu
+        cd "$GITHUB_ACTION_PATH"
+        npm ci --ignore-scripts --no-fund --no-audit
+        npm run build
+        npx playwright install --with-deps --only-shell chromium
+    - name: Compare static revisions
+      id: compare
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        CANDIDATE: ${{ inputs.candidate }}
+        SITE: ${{ inputs.root }}
+        FLOW: ${{ inputs.flow }}
+        POLICY: ${{ inputs.fail-on }}
+        DAYS: ${{ inputs.retention-days }}
+      run: |
+        set -eu
+        [[ "$DAYS" =~ ^([1-9]|[12][0-9]|30)$ ]] || exit 2
+        [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]] || exit 2
+        out="$(mktemp -d "$RUNNER_TEMP/ghostbranch.XXXXXXXX")/review"
+        rc=0
+        node "$GITHUB_ACTION_PATH/dist/cli.js" compare "$BASE" "$CANDIDATE" \
+          --flow "$GITHUB_WORKSPACE/$FLOW" --root "$SITE" --out "$out" \
+          --fail-on "$POLICY" --redact || rc=$?
+        if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+        node "$GITHUB_ACTION_PATH/report/summary.cjs" "$out/result.json" >> "$GITHUB_STEP_SUMMARY"
+        echo "dir=$out" >> "$GITHUB_OUTPUT"
+        exit "$rc"
+    - name: Keep redacted report
+      if: ${{ !cancelled() && steps.compare.outputs.dir != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+        path: |
+          ${{ steps.compare.outputs.dir }}/result.json
+          ${{ steps.compare.outputs.dir }}/report.html
