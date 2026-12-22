@@ -1,7 +1,112 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { readFileSync } from 'node:fs'
+import { mkdir, mkdtemp } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import type { Source } from './environments.js'
+import { readFlow, type Flow } from './flow.js'
+import { localOrigin } from './server.js'
+import { replay } from './runner.js'
+import { exitCode, type Policy } from './results.js'
+import { writeReport } from './report.js'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-const { values } = parseArgs({ options: { version: { type: 'boolean', short: 'v' } } })
-console.log(values.version ? version : 'GhostBranch • Local browser comparisons')
+const help = `GhostBranch ${version} · Replay one journey across two versions
+
+  ghostbranch compare <base> <candidate> --flow journey.json
+  ghostbranch compare http://localhost:3000 http://localhost:3001 --flow journey.json
+
+  --repo <path>           Trusted Git repository (default current directory)
+  --root <path>           Static site inside each checkout (default . or dist with --build)
+  --build                 Execute npm ci and npm run build in both trusted checkouts
+  --spa                   Use index.html for missing HTML routes
+  --out <directory>       New run directory (default .ghostbranch/run-*)
+  --tolerance <percent>   Allowed changed pixels per frame (0 to 100, default 0)
+  --fail-on <policy>      checks (default), any, or none
+  -h, --help              Show usage
+  -v, --version           Show version
+
+Exit codes: 0 accepted, 1 policy failed, 2 invalid input or infrastructure error.`
+
+async function outputDirectory(destination?: string) {
+  if (destination !== undefined) {
+    if (!destination.trim()) throw Error('--out needs a new directory')
+    const dir = resolve(destination)
+    await mkdir(resolve(dir, '..'), { recursive: true })
+    await mkdir(dir)
+    return dir
+  }
+  const parent = resolve('.ghostbranch')
+  await mkdir(parent, { recursive: true })
+  return mkdtemp(join(parent, 'run-'))
+}
+
+async function main(signal: AbortSignal) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
+      flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
+      build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
+      tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
+    }
+  })
+  if (values.version) { console.log(version); return 0 }
+  if (values.help || !process.argv.slice(2).length) { console.log(help); return 0 }
+  const [command, a, b] = positionals
+  const tolerance = Number(values.tolerance ?? 0)
+  if (values.tolerance?.trim() === '' || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
+    throw Error('--tolerance must be a percentage from 0 to 100')
+  }
+  const policy = values['fail-on'] ?? 'checks'
+  if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
+  const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
+
+  async function compare(source: Source, flow: Flow, rule: Policy) {
+    const dir = await outputDirectory(values.out)
+    console.log('\n' + flow.name + ' · ' + flow.steps.length + ' steps')
+    const result = await replay({ source, flow, dir, signal, tolerance, progress(frame) {
+      const status = frame.failed ? 'FAIL' : frame.sides.some(s => s.status === 'blocked') ?
+        'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
+      console.log(`  ${status}  ${frame.index}. ${frame.title}  ${frame.differences.join(', ')}`.trimEnd())
+    } })
+    await writeReport(dir, result)
+    const summary = result.summary
+    console.log('\nFirst difference:', summary.firstDifference ?? 'none')
+    console.log('First failure:', summary.firstFailure ?? 'none')
+    console.log('Report:', join(dir, 'report.html'))
+    console.log('JSON:', join(dir, 'result.json'))
+    return exitCode(summary, rule)
+  }
+
+  if (command !== 'compare' || !a || !b || positionals.length !== 3 || !values.flow) {
+    throw Error('Expected compare <base> <candidate> --flow journey.json. Try --help.')
+  }
+  const flow = await readFlow(values.flow)
+  if (a.includes('://') || b.includes('://')) {
+    if (gitOptions) throw Error('Git options cannot be used with URLs')
+    return compare({ urls: [localOrigin(a), localOrigin(b)] }, flow, policy)
+  }
+  return compare({
+    repo: resolve(values.repo ?? '.'), refs: [a, b], build: !!values.build, spa: !!values.spa,
+    root: values.root ?? (values.build ? 'dist' : '.')
+  }, flow, policy)
+}
+
+const controller = new AbortController()
+const stop = () => controller.abort(Error('Interrupted'))
+process.on('SIGINT', stop)
+process.on('SIGTERM', stop)
+try {
+  process.exitCode = await main(controller.signal)
+} catch (error) {
+  if (!controller.signal.aborted) console.error('GhostBranch:', error instanceof Error ? error.message : error)
+  process.exitCode = 2
+} finally {
+  if (controller.signal.aborted) {
+    console.error('GhostBranch interrupted')
+    process.exitCode = 130
+  }
+  process.off('SIGINT', stop)
+  process.off('SIGTERM', stop)
+}
