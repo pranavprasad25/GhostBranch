@@ -6,10 +6,11 @@ import { environments, type Source } from './environments.js'
 import { emptyEvidence, observe } from './evidence.js'
 import type { Flow } from './flow.js'
 import type { Pair } from './git.js'
-import { act, newPage, screenshot, title, withBrowser, type Outcome } from './playback.js'
+import { act, newPage, screenshot, title, withBrowser, type Engine, type Outcome } from './playback.js'
 import { classify, summarize, type Frame, type Result, type Snapshot } from './results.js'
 
 type Options = {
+  engine?: Engine
   source: Source
   flow: Flow
   dir: string
@@ -77,12 +78,12 @@ export async function replay(options: Options): Promise<Result> {
         frames.push(frame)
         options.progress?.(frame)
       }
-    })
+    }, options.engine)
     return sites.map(({ ref, commit }) => ({ ref, commit })) as Pair<Result['sites'][0]>
   })
   signal.throwIfAborted()
   const result: Result = {
-    version: 1, created, name: flow.name, viewport: flow.viewport,
+    version: 1, engine: options.engine ?? 'chromium', created, name: flow.name, viewport: flow.viewport,
     sites, tolerance, frames, summary: summarize(frames)
   }
   await writeFile(join(dir, 'result.json'), JSON.stringify(result, null, 2) + '\n', { flag: 'wx' })

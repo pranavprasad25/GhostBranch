@@ -1,13 +1,15 @@
 import { setTimeout as delay } from 'node:timers/promises'
-import { chromium, type Browser, type Page } from 'playwright'
+import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
 import type { Flow, Step, Target } from './flow.js'
 
+export type Engine = 'chromium' | 'firefox' | 'webkit'
+
 export async function withBrowser<T>(
-  signal: AbortSignal, headed: boolean, use: (browser: Browser) => Promise<T>
+  signal: AbortSignal, headed: boolean, use: (browser: Browser) => Promise<T>, engine: Engine = 'chromium'
 ) {
   signal.throwIfAborted()
-  const browser = await chromium.launch({
-    headless: !headed, executablePath: process.env.GHOSTBRANCH_CHROMIUM,
+  const browser = await ({ chromium, firefox, webkit })[engine].launch({
+    headless: !headed, executablePath: engine === 'chromium' ? process.env.GHOSTBRANCH_CHROMIUM : undefined,
     handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false
   })
   const close = () => { void browser.close().catch(() => {}) }
@@ -21,12 +23,28 @@ export async function withBrowser<T>(
   }
 }
 
-export async function newPage(browser: Browser, flow: Pick<Flow, 'viewport' | 'timeoutMs'>) {
+export async function newPage(browser: Browser, flow: Pick<Flow, 'viewport' | 'timeoutMs' | 'controls'>) {
   const context = await browser.newContext({
     viewport: flow.viewport, locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce',
     colorScheme: 'light', serviceWorkers: 'block', acceptDownloads: false
   })
   context.setDefaultTimeout(flow.timeoutMs)
+  const controls = flow.controls
+  if (controls?.time) await context.clock.setFixedTime(new Date(controls.time))
+  if (controls) await context.addInitScript(({ seed, storage }) => {
+    if (seed !== undefined) {
+      let state = seed
+      Math.random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        return state / 4294967296
+      }
+    }
+    if (storage && location.protocol.startsWith('http') && window === window.top) {
+      for (const [key, value] of Object.entries(storage)) {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+      }
+    }
+  }, controls)
   return context.newPage()
 }
 

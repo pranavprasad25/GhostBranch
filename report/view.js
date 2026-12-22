@@ -15,7 +15,7 @@ document.title = result.name + ' · GhostBranch'
 el('name').textContent = result.name
 el('time').textContent = new Date(result.created).toLocaleString()
 el('count').textContent = frames.length + ' steps'
-el('meta').textContent = `Chromium  /  ${result.viewport.width} × ${result.viewport.height}  /  Tolerance ${result.tolerance}%`
+el('meta').textContent = `${result.engine}  /  ${result.viewport.width} × ${result.viewport.height}  /  Tolerance ${result.tolerance}%`
 
 function jump(id, label, index) {
   const btn = el(id)

@@ -20,6 +20,7 @@ const help = `GhostBranch ${version} · Replay one journey across two versions
   ghostbranch compare <base> <candidate> --flow journey.json
   ghostbranch compare http://localhost:3000 http://localhost:3001 --flow journey.json
 
+  --browser <engine>      chromium (default), firefox or webkit
   --repo <path>           Trusted Git repository (default current directory)
   --root <path>           Static site inside each checkout (default . or dist with --build)
   --build                 Execute npm ci and npm run build in both trusted checkouts
@@ -50,6 +51,7 @@ async function main(signal: AbortSignal) {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
+      browser: { type: 'string' },
       flow: { type: 'string' }, repo: { type: 'string' }, root: { type: 'string' },
       build: { type: 'boolean' }, spa: { type: 'boolean' }, out: { type: 'string' },
       tolerance: { type: 'string' }, 'fail-on': { type: 'string' }
@@ -62,6 +64,8 @@ async function main(signal: AbortSignal) {
   if (values.tolerance?.trim() === '' || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
     throw Error('--tolerance must be a percentage from 0 to 100')
   }
+  const engine = values.browser ?? 'chromium'
+  if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit') throw Error('Unknown --browser')
   const policy = values['fail-on'] ?? 'checks'
   if (policy !== 'checks' && policy !== 'any' && policy !== 'none') throw Error('Unknown --fail-on policy')
   const gitOptions = values.repo !== undefined || values.root !== undefined || values.build || values.spa
@@ -69,7 +73,7 @@ async function main(signal: AbortSignal) {
   async function compare(source: Source, flow: Flow, rule: Policy) {
     const dir = await outputDirectory(values.out)
     console.log('\n' + flow.name + ' · ' + flow.steps.length + ' steps')
-    const result = await replay({ source, flow, dir, signal, tolerance, progress(frame) {
+    const result = await replay({ engine: engine as import('./playback.js').Engine, source, flow, dir, signal, tolerance, progress(frame) {
       const status = frame.failed ? 'FAIL' : frame.sides.some(s => s.status === 'blocked') ?
         'SKIP' : frame.differences.length ? 'DIFF' : 'PASS'
       console.log(`  ${status}  ${frame.index}. ${frame.title}  ${frame.differences.join(', ')}`.trimEnd())
@@ -84,7 +88,7 @@ async function main(signal: AbortSignal) {
   }
 
   if (command === 'record') {
-    if (positionals.length !== 2 || !a || !values.flow || gitOptions || values.out || values.tolerance || values['fail-on']) {
+    if (positionals.length !== 2 || !a || !values.flow || gitOptions || values.browser || values.out || values.tolerance || values['fail-on']) {
       throw Error('Expected record <local-url> --flow new-file.json')
     }
     await record(a, values.flow, signal)

@@ -18,6 +18,7 @@ export type Frame = {
   failed: boolean
 }
 export type Result = {
+  engine: import('./playback.js').Engine
   version: 1
   created: string
   name: string

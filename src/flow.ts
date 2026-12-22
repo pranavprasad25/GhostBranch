@@ -36,6 +36,11 @@ const fixture = z.strictObject({
 })
 const schema = z.strictObject({
   name,
+  controls: z.strictObject({
+    time: z.iso.datetime().optional(),
+    seed: z.int().min(0).max(4294967295).optional(),
+    storage: z.record(z.string(), z.string()).optional()
+  }).optional(),
   viewport: z.strictObject({
     width: z.int().min(320).max(2560),
     height: z.int().min(240).max(1600)
