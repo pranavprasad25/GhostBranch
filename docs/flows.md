@@ -89,7 +89,9 @@ Unmatched same-origin requests go to the site, including writes. Use isolated te
 - Console errors, uncaught exceptions and HTTP activity appear under each screenshot. They are evidence for review. Add explicit checks to enforce expectations. The report caps each event list at 200 entries per step and each event at 400 characters.
 - Pixelmatch uses a per-pixel threshold of 0.1 and its default antialiasing handling. `--tolerance 0.5` permits up to 0.5% changed pixels on each frame. The pixel counts are still reported.
 
-The runner captures what is visible at each checkpoint. A changed number could appear at step 4 and fail a named check at step 5. Neither step number identifies the commit that caused it. Automated history search belongs to [Phase 2](../ROADMAP.md).
+For optional structural checks, response comparisons, fixed dates and seeded randomness, see [repeatability controls](investigations.md#repeatability-and-deeper-comparisons).
+
+The runner captures what is visible at each checkpoint. A changed number could appear at step 4 and fail a named check at step 5. Neither step number identifies the commit that caused it. To investigate a failed text check, [run a history search](investigations.md).
 
 ## Troubleshooting
 

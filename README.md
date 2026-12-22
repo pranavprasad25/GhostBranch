@@ -1,15 +1,15 @@
 # GhostBranch
 
-**Replay one browser journey on two Git revisions. See the first visual change and the first broken check.**
+**Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
 
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-5545b8)](LICENSE)
 
 A checkout button changes color. Later, the same button stops applying a 20% discount. Which change broke the customer's order?
 
-GhostBranch opens both versions in isolated Chromium sessions, performs the same actions on each and captures a pair of screenshots after every step. Open the offline report to compare the page, inspect HTTP outcomes and browser errors, and see the exact text that failed a check.
+GhostBranch opens both versions in isolated browser sessions, performs the same actions on each and captures a pair of screenshots after every step. Open the offline report to compare the page, inspect HTTP outcomes and browser errors, and see the exact text that failed a check.
 
-[Quick start](#quick-start) · [Record a journey](#record-a-journey) · [Flow reference](docs/flows.md) · [Two-phase roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Record a journey](#record-a-journey) · [Flow reference](docs/flows.md) · [Investigation guide](docs/investigations.md) · [Two-phase roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 ![Checkout comparison in GhostBranch. Step 2 changes the button color. Step 5 shows a baseline total of ₹800 and a candidate total of ₹1,000.](docs/checkout.png)
 
@@ -40,6 +40,26 @@ The demo creates a temporary Git repository with three commits and an [example s
 Use the arrow keys to move through the journey. Switch between side-by-side screenshots, a draggable wipe and a highlighted pixel diff. Each run includes **`report.html`** with embedded images, **`result.json`** for scripts and **`frames/`** with individual PNGs.
 
 The demo intentionally contains a regression and exits successfully by default. Run `node dist/cli.js demo --fail-on checks` to see exit code 1.
+
+## Find the breaking commit
+
+```sh
+node dist/cli.js demo --step 5
+```
+
+This recreates the example, selects the total check, and tests the Git history. The investigation verifies the last passing parent and the first failing revision on fresh builds. Open `report.html` for the timeline and patch. The output also includes `hunt.json` and a standalone `regression.mjs` test.
+
+![Verified checkout regression showing the expected total, observed total, parent revision, commit timeline and patch](docs/investigation.png)
+
+The example above includes an optional local model hypothesis. To request one, add `--ollama` followed by the name of an installed local model. Git and browser evidence determine the verdict.
+
+To investigate your own project, use a known passing commit, a failing commit and the one-based number of an `expectText` step.
+
+```sh
+node dist/cli.js hunt v1.0.0 HEAD --repo ../my-app --build --flow journey.local.json --step 5
+```
+
+The search uses Git bisection, then audits the entire first-parent range for reversions. It checks up to 100 revisions after the baseline by default. It reports an inconclusive result if the boundary cannot be verified. Only run builds on trusted commits.
 
 ## Compare your own app
 
@@ -101,17 +121,39 @@ Both revision names must resolve locally. GhostBranch pins each to a commit ID b
 | `--tolerance 0.5` | Allow up to 0.5% changed pixels per frame. Default is 0. |
 | `--out ./run-01` | Create a new output directory. Existing directories are never overwritten. |
 
-Exit codes are `0` for an accepted run, `1` for a failed policy, `2` for a setup or input error and `130` for interruption. Use `node dist/cli.js --help` for CLI usage.
+Exit codes are `0` for an accepted run or verified hunt, `1` for a failed policy, `2` for a setup or input error, `3` for an inconclusive hunt and `130` for interruption. Use `node dist/cli.js --help` for CLI usage.
 
 A failed check on both sides can indicate a stale expectation. GhostBranch records that separately from a candidate-only failure. A missing control blocks subsequent steps on that side. The other browser can continue.
 
 ## Scope and privacy
 
-**Phase 1 is complete.** The current release is a local TypeScript CLI using Playwright, Git worktrees and Pixelmatch. It supports single-tab Chromium journeys, static sites and existing loopback servers. It records a journey first and then replays it. Chromium rendering can vary across machines. Dynamic pages need stable data and explicit checks.
+GhostBranch is a local TypeScript CLI using Playwright, Git worktrees and Pixelmatch. Chromium is the default engine. Run `npm run browsers` to install Firefox and WebKit too. Browser rendering can vary across machines. Dynamic pages need stable data and explicit checks.
+
+| Task | Starting point |
+| --- | --- |
+| Mirror two local apps live | `node dist/cli.js mirror http://localhost:3000 http://localhost:3001` |
+| Compare DOM, accessibility and selected JSON fields | [Inspection options and test controls](docs/investigations.md#repeatability-and-deeper-comparisons) |
+| Measure action latency and JS heap | [Repeated benchmarks](docs/investigations.md#performance-measurements) |
+| Supply sanitized sessions or HAR fixtures | [Reviewed imports](docs/investigations.md#reviewed-data-imports) |
+| Run independent backend databases | [Docker Compose example](docs/investigations.md#separate-test-backends-with-docker-compose) |
+| Review a pull request | [GitHub Action and report retention](docs/investigations.md#pull-request-reviews-and-retention) |
 
 Use trusted code and disposable test data. Builds run with your permissions. Browser contexts isolate cookies and storage, while requests to a shared backend can still change real data. The browser runner blocks off-origin HTTP traffic, service workers and WebSockets. Apps that depend on external resources may need local fixtures. Reports can contain private screenshots, pathnames, typed values and error messages. Inspect them before sharing.
 
-**Phase 2 is planned.** It will focus on automated Git bisect with a chosen failure, verification of the suspected commit, generated regression tests, live mirroring, deeper performance analysis and optional local AI explanations. See the [full backlog and acceptance tests](ROADMAP.md).
+Use `--redact` to produce a summary without screenshots or user text. See the [two-phase checklist and acceptance tests](ROADMAP.md).
+
+## Install a packaged build
+
+Download `ghostbranch-0.2.0.tgz` and `SHA256SUMS` from the [GitHub release](https://github.com/pranavprasad25/GhostBranch/releases/tag/v0.2.0). Verify the file checksum, then run the following in a new folder containing the archive.
+
+```sh
+npm install ./ghostbranch-0.2.0.tgz
+npx playwright install chromium
+npx ghostbranch demo
+npx ghostbranch demo --step 5
+```
+
+The package contains the compiled CLI, examples and report templates. Use `npx ghostbranch` in place of `node dist/cli.js` for the other commands. Git and Node.js are still required.
 
 ## Development
 

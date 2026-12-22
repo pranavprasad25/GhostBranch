@@ -11,9 +11,14 @@ Use Git, Node.js 24 and npm. Run `npm ci`, `npm run browser` and `npm test`. Lin
 - `src/recorder.ts`, `src/playback.ts` and `src/evidence.ts` handle browser interaction and events.
 - `src/runner.ts` advances the paired sessions. `src/diff.ts` measures images. `src/results.ts` classifies observations independently of the CLI exit policy.
 - `src/report.ts` packages `report/` into a self-contained HTML file. Keep user-provided names, paths and page text out of executable markup.
+- `src/search.ts` chooses Git pivots and audits transitions. `src/investigate.ts` runs the probes. `src/hunt.ts` produces the investigation report. `src/export.ts` builds the standalone test.
+- `src/inspect.ts`, `src/privacy.ts`, `src/bench.ts` and `src/imports.ts` handle optional evidence and data boundaries.
+- `src/mirror.ts`, `src/compose.ts` and `src/ollama.ts` integrate live mirroring, backend stacks and local hypotheses.
 - `src/demo.ts` creates the disposable checkout history using `examples/`.
 
 For visual changes, run `npm run demo` and open the printed HTML path. Check both narrow and wide layouts, navigation with arrow keys, the wipe control, and steps where only one side has a screenshot. The included checkout should first differ at step 2 and first fail at step 5.
+
+Run `npm run check:package` to pack a distribution under `.ghostbranch/release/` and verify a clean installation. On Linux, the engine checks in CI use `GHOSTBRANCH_TEST_ENGINES=firefox,webkit node --test test/deep.test.mjs` with both browser binaries installed. The Compose test runs on trusted main pushes. See the [investigation guide](docs/investigations.md).
 
 ## Trust boundaries
 
