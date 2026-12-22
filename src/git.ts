@@ -15,7 +15,7 @@ export async function git(repo: string, ...args: string[]) {
 export type Revision = { ref: string, commit: string, directory: string }
 export type Pair<T> = [T, T]
 
-async function resolveCommit(repo: string, ref: string) {
+export async function resolveCommit(repo: string, ref: string) {
   try {
     return await git(repo, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}')
   } catch (cause) {
