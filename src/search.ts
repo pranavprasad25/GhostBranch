@@ -1,7 +1,7 @@
 import { git, resolveCommit, type Pair } from './git.js'
 
 export type Verdict = 'pass' | 'fail' | 'skip' | 'unstable'
-export type Probe = { verdict: Verdict, detail: string, signature?: string, attempts: number }
+export type Probe = { verdict: Verdict, detail: string, signature?: string, actual?: string, attempts: number }
 export type Timeline = Probe & { commit: string, index: number, order: number }
 export type Search = {
   status: 'verified' | 'inconclusive'

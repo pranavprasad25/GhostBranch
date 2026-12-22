@@ -32,7 +32,7 @@ async function probeOnce(browser: Browser, flow: Flow, origin: string, signal: A
       events.push(...batch.errors, ...batch.requests, ...body.split('\n').filter(Boolean))
       if (i === flow.steps.length - 1) {
         const pass = outcome.status === 'passed'
-        return { verdict: pass ? 'pass' : 'fail', attempts: 1,
+        return { verdict: pass ? 'pass' : 'fail', attempts: 1, actual: outcome.actual?.slice(0, 500),
           detail: pass ? 'Expected text matched' : 'Expected text differed',
           signature: fingerprint(JSON.stringify([outcome.actual, ...events.sort()])) }
       }

@@ -37,6 +37,8 @@ test('real history identifies the planted regression and the portable test passe
     assert.equal(result.status, 'verified')
     assert.equal(result.culprit, commits[2])
     assert.equal(result.parent, commits[1])
+    assert.equal(result.expected, '10')
+    assert.equal(result.timeline[2].actual, '11')
     assert.match(result.patch, /11/)
     assert.ok((await readFile(join(dir, 'report.html'), 'utf8')).includes('Verified passing parent'))
     const app = await serve(repo)
