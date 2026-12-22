@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { firstDelta, inspect } from './inspect.js'
 import { compareImages } from './diff.js'
 import { environments, type Source } from './environments.js'
 import { emptyEvidence, observe } from './evidence.js'
@@ -53,7 +54,7 @@ export async function replay(options: Options): Promise<Result> {
         }
         const actions = await Promise.all([perform(0), perform(1)])
         await delay(flow.settleMs, undefined, { signal })
-        const capture = async (i: 0 | 1): Promise<{ snapshot: Snapshot, png?: Buffer }> => {
+        const capture = async (i: 0 | 1): Promise<{ snapshot: Snapshot, png?: Buffer, tree?: Awaited<ReturnType<typeof inspect>> }> => {
           const { page, drain } = pair[i]
           const outcome = actions[i]
           if (outcome.status === 'blocked') return { snapshot: { ...outcome, ...emptyEvidence() } }
@@ -67,12 +68,14 @@ export async function replay(options: Options): Promise<Result> {
             snapshot.message = 'Page closed'
             pair[i].blocked = true
           }
-          return { snapshot, png }
+          return { snapshot, png, tree: png && await inspect(page, flow.inspect) }
         }
         const [left, right] = await Promise.all([capture(0), capture(1)])
         const compared = left.png && right.png ? compareImages(left.png, right.png, tolerance) : undefined
         const frame = classify({
           index, title: title(step), action: step.action, sides: [left.snapshot, right.snapshot],
+          domLine: firstDelta(left.tree?.dom, right.tree?.dom),
+          ariaLine: firstDelta(left.tree?.accessibility, right.tree?.accessibility),
           visual: compared?.visual, diff: compared && await save('diff', compared.image)
         })
         frames.push(frame)

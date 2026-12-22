@@ -6,7 +6,7 @@ import type { Outcome } from './playback.js'
 import type { Evidence } from './evidence.js'
 
 export type Snapshot = Outcome & Evidence & { path?: string, image?: string }
-export type Difference = 'visual' | 'outcome' | 'navigation' | 'requests' | 'errors'
+export type Difference = 'dom' | 'accessibility' | 'visual' | 'outcome' | 'navigation' | 'requests' | 'errors'
 export type Frame = {
   index: number
   title: string
@@ -14,6 +14,8 @@ export type Frame = {
   sides: Pair<Snapshot>
   visual?: Visual
   diff?: string
+  domLine?: number
+  ariaLine?: number
   differences: Difference[]
   failed: boolean
 }
@@ -38,6 +40,8 @@ function equivalent(a: string[], b: string[]) {
 export function classify(frame: Omit<Frame, 'differences' | 'failed'>): Frame {
   const [a, b] = frame.sides
   const differences: Difference[] = []
+  if (frame.domLine) differences.push('dom')
+  if (frame.ariaLine) differences.push('accessibility')
   if (frame.visual?.changed) differences.push('visual')
   if (a.status !== b.status || a.actual !== b.actual || a.message !== b.message) differences.push('outcome')
   if (a.path !== b.path) differences.push('navigation')

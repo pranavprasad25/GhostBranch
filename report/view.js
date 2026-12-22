@@ -113,6 +113,8 @@ function choose(index, reveal = true) {
   el('prev').disabled = index === 0
   el('next').disabled = index === frames.length - 1
   const tags = frame.differences.map(d => node('span', d, 'tag change'))
+  if (frame.domLine) tags.push(node('span', 'First changed element ' + frame.domLine, 'tag'))
+  if (frame.ariaLine) tags.push(node('span', 'First changed ARIA line ' + frame.ariaLine, 'tag'))
   if (frame.failed) {
     const [a, b] = frame.sides
     const label = a.status === 'passed' ? 'Candidate failed' : b.status === 'passed' ? 'Baseline failed' : 'Step failed'

@@ -36,6 +36,10 @@ const fixture = z.strictObject({
 })
 const schema = z.strictObject({
   name,
+  inspect: z.strictObject({
+    dom: z.boolean().optional(),
+    accessibility: z.boolean().optional()
+  }).optional(),
   controls: z.strictObject({
     time: z.iso.datetime().optional(),
     seed: z.int().min(0).max(4294967295).optional(),
