@@ -1,4 +1,5 @@
-import { open, stat, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { open, writeFile } from 'node:fs/promises'
 
 const limit = 16 * 1024 * 1024
 
@@ -9,10 +10,13 @@ export function parseJson(text: string): unknown {
 }
 
 export async function readJson(file: string): Promise<unknown> {
-  if (!(await stat(file)).isFile()) throw Error('Expected a regular JSON file')
-  const input = await open(file, 'r')
+  // Nonblocking open avoids waiting for a FIFO writer on POSIX. Inspect the
+  // exact handle we read from, even if the path is replaced concurrently.
+  const input = await open(file, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0))
   try {
-    const { size } = await input.stat()
+    const info = await input.stat()
+    if (!info.isFile()) throw Error('Expected a regular JSON file')
+    const { size } = info
     if (size > limit) throw Error('JSON inputs must be at most 16 MiB')
     const bytes = Buffer.alloc(size + 1)
     let offset = 0

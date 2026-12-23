@@ -1,5 +1,4 @@
-import { access } from 'node:fs/promises'
-import { writePrivate } from './files.js'
+import { open } from 'node:fs/promises'
 import type { Page } from 'playwright'
 import { parseFlow, type Step, type Target } from './flow.js'
 import { newPage, withBrowser } from './playback.js'
@@ -115,7 +114,19 @@ export async function record(url: string, file: string, signal: AbortSignal) {
   if (start.username || start.password || start.search || /[?&=]/.test(decodeURIComponent(start.hash)) || !url.startsWith('http')) {
     throw Error('Use a local HTTP(S) recording URL without credentials, query or fragment parameters')
   }
-  if (await access(file).then(() => true, () => false)) throw Error('Flow file already exists')
+  // Reserve the destination atomically. Keep the handle across the interactive
+  // session so replacing the pathname cannot redirect the final write.
+  const output = await open(file, 'wx', 0o600)
+  try {
+    const flow = await captureFlow(start, signal)
+    await output.writeFile(JSON.stringify(flow, null, 2) + '\n')
+    console.log('Saved ' + flow.steps.length + ' steps in ' + file + '. Review before sharing.')
+  } finally {
+    await output.close()
+  }
+}
+
+async function captureFlow(start: URL, signal: AbortSignal) {
   console.log('Use test data only. Regular input values will be saved to the flow.')
   console.log('Alt+click visible text to check it. Press F8 or close the tab to finish.')
   const viewport = { width: 1200, height: 760 }
@@ -134,6 +145,5 @@ export async function record(url: string, file: string, signal: AbortSignal) {
   })
   const flow = { name: 'Recorded journey', viewport, steps }
   parseFlow(flow)
-  await writePrivate(file, JSON.stringify(flow, null, 2) + '\n')
-  console.log('Saved ' + steps.length + ' steps in ' + file + '. Review before sharing.')
+  return flow
 }

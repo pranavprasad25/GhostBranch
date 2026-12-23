@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { temporary } from '../dist/git.js'
 import { serve } from '../dist/server.js'
 import { installRecorder, record } from '../dist/recorder.js'
@@ -15,6 +15,13 @@ test('recording rejects parameters even in hash-based routes', async () => {
     await assert.rejects(record('http://localhost' + path, 'unused', new AbortController().signal), /parameters/)
   }
 })
+
+test('recording refuses an existing destination before starting a browser', () => temporary(async dir => {
+  const file = join(dir, 'existing.json')
+  await writeFile(file, 'unchanged')
+  await assert.rejects(record('http://localhost', file, new AbortController().signal), { code: 'EEXIST' })
+  assert.equal(await readFile(file, 'utf8'), 'unchanged')
+}))
 
 test('record a journey, coalesce typing, skip secrets and replay the exported actions', () =>
   temporary(async dir => {

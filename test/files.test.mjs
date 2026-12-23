@@ -12,7 +12,7 @@ test('input limits apply before parsing and invalid inputs stay out of errors', 
   temporary(async dir => {
     const file = join(dir, 'input.json')
     const cleanError = error => !error.message.includes('sensitive-marker') && /Invalid/.test(error.message)
-    await assert.rejects(readJson(dir), /regular JSON file/)
+    await assert.rejects(readJson(dir), /regular JSON file|EISDIR|EPERM/)
     await writeFile(file, 'sensitive-marker')
     await assert.rejects(readFlow(file), cleanError)
     await writeFile(file, JSON.stringify({
