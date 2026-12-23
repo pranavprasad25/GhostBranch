@@ -48,7 +48,9 @@ The test exits successfully when the selected check passes and fails when the to
 node dist/cli.js demo --step 5 --ollama qwen2.5:3b
 ```
 
-Use an installed local model. The CLI checks the model at `127.0.0.1:11434` and rejects cloud-tagged or remotely hosted models. A verified result can send the selected checkpoint, expected and observed text, browser, commit IDs, run counts and up to 12,000 characters of the patch to that local service. Review the code before opting in. The report displays the response as an unverified hypothesis. A model error leaves the Git evidence intact. No code is applied.
+Use an installed local model. The CLI checks the model at `127.0.0.1:11434` and rejects cloud-tagged or remotely hosted models. After a verified result, it sends the browser, step number, verdicts, run counts and a structural summary of up to 40 edited lines. Source lines, names, commit IDs and expected or observed text stay out of the prompt. For example, two different property numbers indicate that the names differ. These are heuristics and can miss relevant edits.
+
+Use a trusted local service. GhostBranch accepts a short plain text paragraph and labels it as an unverified hypothesis. A failed request or rejected response leaves the Git evidence intact. No code is applied.
 
 ## Live mirroring
 
