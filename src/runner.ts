@@ -1,4 +1,4 @@
-import { redact } from './privacy.js'
+import { redact, redactFrame } from './privacy.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -84,7 +84,7 @@ export async function replay(options: Options): Promise<Result> {
           visual: compared?.visual, diff: compared && await save('diff', compared.image)
         })
         frames.push(frame)
-        options.progress?.(frame)
+        options.progress?.(options.redacted ? redactFrame(frame) : frame)
       }
     }, options.engine)
     return sites.map(({ ref, commit }) => ({ ref, commit })) as Pair<Result['sites'][0]>

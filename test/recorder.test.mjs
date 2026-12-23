@@ -4,14 +4,24 @@ import { join } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 import { temporary } from '../dist/git.js'
 import { serve } from '../dist/server.js'
-import { installRecorder } from '../dist/recorder.js'
-import { newPage, withBrowser } from '../dist/playback.js'
+import { installRecorder, record } from '../dist/recorder.js'
+import { newPage, screenshot, withBrowser } from '../dist/playback.js'
 import { replay } from '../dist/runner.js'
 import { parseFlow } from '../dist/flow.js'
+import { PNG } from 'pngjs'
+
+test('recording rejects parameters even in hash-based routes', async () => {
+  for (const path of ['/?code=demo', '/#access_token=demo', '/#/login%3Fcode%3Ddemo']) {
+    await assert.rejects(record('http://localhost' + path, 'unused', new AbortController().signal), /parameters/)
+  }
+})
 
 test('record a journey, coalesce typing, skip secrets and replay the exported actions', () =>
   temporary(async dir => {
     await writeFile(join(dir, 'index.html'), `<input id="name"><input type="password">
+      <input id="card" autocomplete="section-billing billing cc-number">
+      <input id="otp" autocomplete="section-login one-time-code">
+      <div data-ghostbranch-private><input id="custom"></div>
       <select><option>Tea</option><option>Coffee</option></select>
       <button onclick="document.querySelector('output').textContent='Done'">Go</button>
       <output data-testid="message">Ready</output>`)
@@ -26,6 +36,14 @@ test('record a journey, coalesce typing, skip secrets and replay the exported ac
         await page.goto(server.origin)
         await page.locator('#name').pressSequentially('Joe')
         await page.locator('input[type=password]').fill('do-not-record')
+        const fields = ['#card', '#otp', '#custom']
+        for (const field of fields) await page.locator(field).fill('do-not-record')
+        const shot = PNG.sync.read(await screenshot(page, { timeoutMs: 3000, mask: ['#name'] }))
+        for (const field of [...fields, 'input[type=password]', '#name']) {
+          const { x, y } = await page.locator(field).boundingBox()
+          const pixel = 4 * ((Math.floor(y) + 5) * shot.width + Math.floor(x) + 5)
+          assert.equal(shot.data.subarray(pixel, pixel + 3).toString('hex'), '94a3b8')
+        }
         await page.getByRole('combobox').press('ArrowDown')
         await page.getByRole('button').click()
         await page.getByTestId('message').click({ modifiers: ['Alt'] })

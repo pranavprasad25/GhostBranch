@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
 import type { Flow, Step, Target } from './flow.js'
+import { privateFields } from './privacy.js'
 
 export type Engine = 'chromium' | 'firefox' | 'webkit'
 
@@ -118,6 +119,6 @@ export async function act(page: Page, origin: string, step: Step, timeout: numbe
 export async function screenshot(page: Page, flow: Flow) {
   return page.screenshot({
     animations: 'disabled', caret: 'hide', scale: 'css', timeout: Math.max(5000, flow.timeoutMs),
-    mask: flow.mask.map(selector => page.locator('css=' + selector)), maskColor: '#94a3b8'
+    mask: [privateFields, ...flow.mask].map(selector => page.locator('css=' + selector)), maskColor: '#94a3b8'
   })
 }

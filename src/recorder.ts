@@ -4,13 +4,12 @@ import { parseFlow, type Step, type Target } from './flow.js'
 import { newPage, withBrowser } from './playback.js'
 import { localOrigin } from './server.js'
 import { observe } from './evidence.js'
+import { privateFields } from './privacy.js'
 
 // Runs inside the recording page. Keep this function independent of Node modules.
-function listen() {
+function listen(sensitive: string) {
   if (window !== window.top) return
   const send = (window as unknown as { ghostbranchRecord: (step: unknown) => Promise<void> }).ghostbranchRecord
-  const sensitive = 'input[type="password" i],input[type="file" i],[autocomplete*="password" i],' +
-    '[autocomplete="one-time-code" i],[autocomplete^="cc-" i],[data-ghostbranch-private]'
   const excluded = (el: Element) => el.closest(sensitive) || el.closest('label')?.control?.matches(sensitive)
   // Label clicks on checkboxes also produce a second click on the control.
   // Preserve just the control click so replay toggles exactly once.
@@ -104,7 +103,7 @@ export async function installRecorder(page: Page, start: URL, finish: () => void
     notify?.(step)
     if (steps.length >= 100) finish()
   })
-  await page.addInitScript(listen)
+  await page.addInitScript(listen, privateFields)
   return { steps, validate() { if (invalid) throw invalid } }
 }
 
@@ -112,8 +111,8 @@ export async function record(url: string, file: string, signal: AbortSignal) {
   const start = new URL(url)
   localOrigin(start.origin)
   parseFlow({ name: 'Start', steps: [{ action: 'goto', path: start.pathname + start.hash }] })
-  if (start.username || start.password || start.search || !url.startsWith('http')) {
-    throw Error('Use a local HTTP(S) recording URL without credentials or query parameters')
+  if (start.username || start.password || start.search || /[?&=]/.test(decodeURIComponent(start.hash)) || !url.startsWith('http')) {
+    throw Error('Use a local HTTP(S) recording URL without credentials, query or fragment parameters')
   }
   if (await access(file).then(() => true, () => false)) throw Error('Flow file already exists')
   console.log('Use test data only. Regular input values will be saved to the flow.')

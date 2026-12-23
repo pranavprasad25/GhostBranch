@@ -49,8 +49,11 @@ for (const engine of engines) {
             action: 'expectText', target: '#time', value: '1704067200000/23/private-marker'
           }]
         })
-        const report = await replay({ source: { urls: [a.origin, b.origin] }, flow, dir: out,
+        const progress = []
+        const report = await replay({ source: { urls: [a.origin, b.origin] }, flow, dir: out, progress: f => progress.push(f),
           signal: new AbortController().signal, tolerance: 0, engine, redacted: true })
+        assert.deepEqual(progress, report.frames)
+        assert.doesNotMatch(JSON.stringify(progress), /private-marker|secret-marker|127\.0\.0\.1/)
         assert.equal(report.summary.failed, 0)
         assert.equal(report.engine, engine)
         assert.ok(report.frames[0].differences.includes('dom'))
