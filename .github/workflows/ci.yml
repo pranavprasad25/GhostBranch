@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps firefox webkit
       - run: npm run build
       - run: node --test test/deep.test.mjs
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - if: runner.os == 'Linux'
         run: npx playwright install --with-deps --only-shell chromium
       - if: runner.os == 'Windows'

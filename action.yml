@@ -47,10 +47,15 @@ runs:
         set -eu
         [[ "$DAYS" =~ ^([1-9]|[12][0-9]|30)$ ]] || exit 2
         [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]] || exit 2
+        [[ "$POLICY" =~ ^(checks|any|none)$ ]] || exit 2
+        [[ "$SITE" != /* && "$FLOW" != /* && "$FLOW" != *[[:cntrl:]]* ]] || exit 2
+        workspace="$(realpath -e -- "$GITHUB_WORKSPACE")"
+        flow="$(realpath -e -- "$workspace/$FLOW")"
+        [[ "$flow" == "$workspace/"* && -f "$flow" ]] || exit 2
         out="$(mktemp -d "$RUNNER_TEMP/ghostbranch.XXXXXXXX")/review"
         rc=0
         node "$GITHUB_ACTION_PATH/dist/cli.js" compare "$BASE" "$CANDIDATE" \
-          --flow "$GITHUB_WORKSPACE/$FLOW" --root "$SITE" --out "$out" \
+          --flow "$flow" --root "$SITE" --out "$out" \
           --fail-on "$POLICY" --redact || rc=$?
         if [ "$rc" -gt 1 ]; then exit "$rc"; fi
         node "$GITHUB_ACTION_PATH/report/summary.cjs" "$out/result.json" >> "$GITHUB_STEP_SUMMARY"
