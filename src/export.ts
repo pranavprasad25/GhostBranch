@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises'
+import { writePrivate } from './files.js'
 import type { Flow } from './flow.js'
 import { act, locate, newPage, type Engine } from './playback.js'
 
@@ -56,5 +56,5 @@ try {
   await browser.close()
 }
 `
-  await writeFile(file, program, { flag: 'wx' })
+  await writePrivate(file, program)
 }

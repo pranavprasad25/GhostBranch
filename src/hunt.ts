@@ -1,4 +1,5 @@
-import { writeFile } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { writePrivate } from './files.js'
 import { join } from 'node:path'
 import { explain } from './ollama.js'
 import { git } from './git.js'
@@ -23,6 +24,7 @@ function escape(content: string) {
 }
 
 function report(f: Finding) {
+  const nonce = randomBytes(18).toString('base64')
   const patch = f.patch?.split('\n').map(line => {
     const cls = line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''
     return '<span class="' + cls + '">' + escape(line) + '</span>'
@@ -38,9 +40,9 @@ function report(f: Finding) {
   </li>`).join('')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'nonce-${nonce}';base-uri 'none';form-action 'none'">
   <title>GhostBranch · Investigation</title>
-  <style>
+  <style nonce="${nonce}">
   *{box-sizing:border-box}body{margin:0;background:#f6f6fb;color:#22253e;font:16px/1.55 system-ui}
   main{max-width:1060px;margin:auto;padding:30px 5%;overflow-wrap:anywhere}
   header{color:#5843c4;font-weight:700}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1px;line-height:1.2}
@@ -97,8 +99,8 @@ export async function hunt(source: GitSource, flow: Flow, signal: AbortSignal, e
       console.warn('Optional explanation unavailable:', error instanceof Error ? error.message : error)
     }
   }
-  await writeFile(join(dir, 'hunt.json'), JSON.stringify(finding, null, 2) + '\n', { flag: 'wx' })
-  await writeFile(join(dir, 'report.html'), report(finding), { flag: 'wx' })
+  await writePrivate(join(dir, 'hunt.json'), JSON.stringify(finding, null, 2) + '\n')
+  await writePrivate(join(dir, 'report.html'), report(finding))
   console.log(finding.status, finding.culprit ?? finding.reason)
   console.log('Report:', join(dir, 'report.html'))
   return finding

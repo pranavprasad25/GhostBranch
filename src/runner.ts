@@ -1,5 +1,6 @@
 import { redact, redactFrame } from './privacy.js'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
+import { writePrivate } from './files.js'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { firstDelta, inspect } from './inspect.js'
@@ -25,7 +26,7 @@ type Options = {
 export async function replay(options: Options): Promise<Result> {
   const { source, flow, dir, signal, tolerance } = options
   if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) throw Error('Invalid visual tolerance')
-  await mkdir(join(dir, 'frames'), { recursive: true })
+  await mkdir(join(dir, 'frames'), { recursive: true, mode: 0o700 })
   const created = new Date().toISOString()
   const frames: Frame[] = []
   const sites = await environments(source, signal, async sites => {
@@ -43,7 +44,7 @@ export async function replay(options: Options): Promise<Result> {
         const save = async (tag: string, image: Buffer) => {
           if (options.redacted) return undefined
           const file = prefix + '-' + tag + '.png'
-          await writeFile(join(dir, file), image, { flag: 'wx' })
+          await writePrivate(join(dir, file), image)
           return file
         }
 
@@ -95,6 +96,6 @@ export async function replay(options: Options): Promise<Result> {
     sites, tolerance, frames, summary: summarize(frames)
   }
   const output = options.redacted ? redact(result) : result
-  await writeFile(join(dir, 'result.json'), JSON.stringify(output, null, 2) + '\n', { flag: 'wx' })
+  await writePrivate(join(dir, 'result.json'), JSON.stringify(output, null, 2) + '\n')
   return output
 }

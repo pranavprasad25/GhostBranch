@@ -1,4 +1,5 @@
-import { access, writeFile } from 'node:fs/promises'
+import { access } from 'node:fs/promises'
+import { writePrivate } from './files.js'
 import type { Page } from 'playwright'
 import { parseFlow, type Step, type Target } from './flow.js'
 import { newPage, withBrowser } from './playback.js'
@@ -133,6 +134,6 @@ export async function record(url: string, file: string, signal: AbortSignal) {
   })
   const flow = { name: 'Recorded journey', viewport, steps }
   parseFlow(flow)
-  await writeFile(file, JSON.stringify(flow, null, 2) + '\n', { flag: 'wx' })
+  await writePrivate(file, JSON.stringify(flow, null, 2) + '\n')
   console.log('Saved ' + steps.length + ' steps in ' + file + '. Review before sharing.')
 }

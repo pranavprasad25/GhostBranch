@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { parseJson, readJson, writePrivate } from './files.js'
 import { z } from 'zod'
 import { parseFlow } from './flow.js'
 
@@ -20,7 +20,7 @@ export function reviewedHar(raw: unknown, base: string) {
       throw Error('Every HAR entry must match the approved HTTP origin')
     }
     const { text, encoding } = response.content
-    const json = JSON.parse(encoding ? Buffer.from(text, 'base64').toString('utf8') : text)
+    const json = parseJson(encoding ? Buffer.from(text, 'base64').toString('utf8') : text)
     return { method: 'GET', path: u.pathname + u.search, status: response.status, json }
   })
 }
@@ -50,8 +50,13 @@ export function importSession(raw: unknown, mapping: unknown) {
 
 export async function importFile(kind: string, input: string, mapping: string, output: string, consent: boolean) {
   if (!consent) throw Error('Review the input and confirm authorization with --consent')
-  const raw = JSON.parse(await readFile(input, 'utf8'))
-  const flow = kind === 'session' ? importSession(raw, JSON.parse(await readFile(mapping, 'utf8'))) :
-    parseFlow({ name: 'Reviewed API fixtures', steps: [{ action: 'goto', path: '/' }], fixtures: reviewedHar(raw, mapping) })
-  await writeFile(output, JSON.stringify(flow, null, 2) + '\n', { flag: 'wx' })
+  const raw = await readJson(input)
+  try {
+    const flow = kind === 'session' ? importSession(raw, await readJson(mapping)) :
+      parseFlow({ name: 'Reviewed API fixtures', steps: [{ action: 'goto', path: '/' }], fixtures: reviewedHar(raw, mapping) })
+    await writePrivate(output, JSON.stringify(flow, null, 2) + '\n')
+  } catch (error) {
+    if (error instanceof z.ZodError) throw Error('Invalid import. Check the schema and required fields.')
+    throw error
+  }
 }

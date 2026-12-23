@@ -4,7 +4,8 @@ import { hunt } from './hunt.js'
 import type { Engine } from './playback.js'
 import { benchmark } from './bench.js'
 import { readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp } from 'node:fs/promises'
+import { writePrivate } from './files.js'
 import { join, resolve } from 'node:path'
 import { environments, type Source } from './environments.js'
 import { readFlow, type Flow } from './flow.js'
@@ -54,12 +55,12 @@ async function outputDirectory(destination?: string) {
   if (destination !== undefined) {
     if (!destination.trim()) throw Error('--out needs a new directory')
     const dir = resolve(destination)
-    await mkdir(resolve(dir, '..'), { recursive: true })
-    await mkdir(dir)
+    await mkdir(resolve(dir, '..'), { recursive: true, mode: 0o700 })
+    await mkdir(dir, { mode: 0o700 })
     return dir
   }
   const parent = resolve('.ghostbranch')
-  await mkdir(parent, { recursive: true })
+  await mkdir(parent, { recursive: true, mode: 0o700 })
   return mkdtemp(join(parent, 'run-'))
 }
 
@@ -147,7 +148,7 @@ async function main(signal: AbortSignal) {
       const samples = await environments(source, signal, sites =>
         benchmark(sites, flow, signal, engine, bench))
       const path = join(dir, 'benchmark.json')
-      await writeFile(path, JSON.stringify({ engine, warmups: 1, samples }, null, 2))
+      await writePrivate(path, JSON.stringify({ engine, warmups: 1, samples }, null, 2))
       console.table(samples.map((s, i) => ({ side: i ? 'candidate' : 'baseline',
         medianMs: s.latencyMs.median, p95Ms: s.latencyMs.p95, medianJsHeapBytes: s.jsHeapBytes?.median ?? 'n/a' })))
       console.log('Benchmark:', path)

@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readJson } from './files.js'
 import { z } from 'zod'
 
 const name = z.string().trim().min(1).max(200)
@@ -73,10 +73,18 @@ export type Target = z.infer<typeof target>
 
 export function parseFlow(input: unknown): Flow {
   const result = schema.safeParse(input)
-  if (!result.success) throw new Error('Invalid flow\n' + z.prettifyError(result.error))
+  if (!result.success) {
+    const issue = result.error.issues[0]!
+    const [section, index] = issue.path
+    const where = (section === 'steps' || section === 'fixtures') && typeof index === 'number'
+      ? ` in ${section}[${index}]` : ''
+    // Avoid echoing unrecognized property names or raw values in CI logs.
+    const reason = issue.code === 'custom' ? issue.message : issue.code
+    throw Error('Invalid flow' + where + ' (' + reason + ')')
+  }
   return result.data
 }
 
 export async function readFlow(file: string): Promise<Flow> {
-  return parseFlow(JSON.parse(await readFile(file, 'utf8')))
+  return parseFlow(await readJson(file))
 }
