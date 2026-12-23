@@ -1,5 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http'
-import { readFile, realpath, stat } from 'node:fs/promises'
+import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { contentType } from 'mime-types'
 
@@ -19,11 +19,31 @@ function inside(root: string, file: string) {
 
 export async function webRoot(checkout: string, subdir: string) {
   const root = await realpath(checkout)
-  const target = await realpath(resolve(root, subdir))
-  if (!inside(root, target) || !inside(root, await realpath(join(target, 'index.html')))) {
+  const requested = resolve(root, subdir)
+  if (!inside(root, requested)) throw Error('The static site must be inside the checkout')
+  const target = await realpath(requested)
+  if (!inside(root, target) || !(await lstat(join(target, 'index.html'))).isFile()) {
     throw Error('The static site must be inside the checkout')
   }
   return target
+}
+
+// Only directory entries may supply filesystem names. Request components
+// select entries by exact match, including on case-insensitive filesystems.
+async function lookup(root: string, parts: string[]): Promise<string | 403 | 404> {
+  let folder = root
+  for (let i = 0; i <= parts.length; i++) {
+    const name = parts[i] ?? 'index.html'
+    const entries = await readdir(folder, { withFileTypes: true })
+    const entry = entries.find(item => item.name === name)
+    if (!entry) return 404
+    if (entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile())) return 403
+    const file = await realpath(join(folder, entry.name))
+    if (!inside(root, file)) return 403
+    if (entry.isFile()) return i >= parts.length - 1 ? file : 404
+    folder = file
+  }
+  return 404
 }
 
 function fail(res: ServerResponse, status: number) {
@@ -33,24 +53,24 @@ function fail(res: ServerResponse, status: number) {
 export async function serve(directory: string, spa = false) {
   const root = await realpath(directory)
   const server = createServer(async (req, res) => {
-    if (req.headers.host !== host) return fail(res, 403)
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Cache-Control', 'no-store')
+    const { origin, 'sec-fetch-site': site } = req.headers
+    if (req.headers.host !== host || (origin !== undefined && origin !== 'http://' + host)
+        || (site && site !== 'same-origin' && site !== 'none')) return fail(res, 403)
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405)
     try {
       const raw = decodeURIComponent((req.url ?? '').split('?')[0]!)
-      if (raw.includes('\\') || raw.includes('\0') || raw.includes(':') ||
+      if (!raw.startsWith('/') || raw.includes('\\') || raw.includes('\0') || raw.includes(':') ||
           raw.split('/').some(segment => segment.startsWith('.'))) return fail(res, 403)
-      let file = resolve(root, '.' + raw)
-      if (!inside(root, file)) return fail(res, 403)
-      const info = await stat(file).catch(() => null)
-      if (!info && spa && req.headers.accept?.includes('text/html')) file = join(root, 'index.html')
-      else if (info?.isDirectory()) file = join(file, 'index.html')
-      const actual = await realpath(file)
-      if (!inside(root, actual)) return fail(res, 403)
+      let actual = await lookup(root, raw.split('/').filter(Boolean))
+      if (actual === 404 && spa && req.headers.accept?.includes('text/html')) actual = await lookup(root, [])
+      if (typeof actual === 'number') return fail(res, actual)
       const body = await readFile(actual)
       res.writeHead(200, {
-        'Content-Type': contentType(extname(actual)) || 'application/octet-stream',
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'no-store'
+        'Content-Type': contentType(extname(actual)) || 'application/octet-stream'
       }).end(body)
     } catch {
       fail(res, 404)
