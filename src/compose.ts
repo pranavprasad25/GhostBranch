@@ -9,9 +9,23 @@ const exec = promisify(execFile)
 export type Compose = { file: string, port: number }
 
 type Manifest = {
-  volumes?: Record<string, { name?: string, external?: boolean }>
+  volumes?: Record<string, { name?: string, external?: boolean, driver?: string, driver_opts?: object }>
+  networks?: Record<string, { name?: string, external?: boolean, driver?: string, driver_opts?: object }>
   services?: Record<string, {
     network_mode?: string
+    privileged?: boolean
+    pid?: string
+    ipc?: string
+    uts?: string
+    userns_mode?: string
+    cap_add?: string[]
+    devices?: unknown[]
+    device_cgroup_rules?: unknown[]
+    security_opt?: string[]
+    volumes_from?: string[]
+    secrets?: unknown[]
+    configs?: unknown[]
+    build?: { network?: string, privileged?: boolean, ssh?: unknown[], secrets?: unknown[], entitlements?: string[] }
     volumes?: Array<{ type: string }>
     ports?: Array<{ host_ip?: string }>
   }>
@@ -21,13 +35,32 @@ type Manifest = {
 // named database volume be removed by the cleanup of a generated stack.
 export function validateStack(config: Manifest, project: string) {
   for (const volume of Object.values(config.volumes ?? {})) {
-    if (volume.external || !volume.name?.startsWith(project + '_')) throw Error('Use project-scoped volumes')
+    if (volume.external || !volume.name?.startsWith(project + '_') || volume.driver_opts ||
+        (volume.driver && volume.driver !== 'local')) throw Error('Use project-scoped local volumes without driver options')
+  }
+  for (const network of Object.values(config.networks ?? {})) {
+    if (network.external || !network.name?.startsWith(project + '_') || network.driver_opts ||
+        (network.driver && network.driver !== 'bridge')) throw Error('Use project-scoped bridge networks')
   }
   for (const service of Object.values(config.services ?? {})) {
-    if (service.network_mode === 'host' || service.ports?.some(port => port.host_ip !== '127.0.0.1')) {
+    if ((service.network_mode && service.network_mode !== 'none') ||
+        service.ports?.some(port => port.host_ip !== '127.0.0.1')) {
       throw Error('Publish Compose ports only on 127.0.0.1')
     }
-    if (service.volumes?.some(mount => mount.type === 'bind')) throw Error('Use isolated volumes instead of bind mounts')
+    if (service.volumes_from?.length || service.volumes?.some(m => !['volume', 'tmpfs'].includes(m.type))) {
+      throw Error('Use isolated volumes or tmpfs')
+    }
+    if (service.privileged || service.pid || service.uts || service.userns_mode ||
+        (service.ipc && service.ipc !== 'private') || service.cap_add?.length || service.devices?.length ||
+        service.device_cgroup_rules?.length || service.secrets?.length || service.configs?.length ||
+        service.security_opt?.some(option => !/^no-new-privileges([:=]true)?$/.test(option))) {
+      throw Error('Use unprivileged Compose services without shared host resources')
+    }
+    const build = service.build
+    if (build?.privileged || build?.ssh?.length || build?.secrets?.length || build?.entitlements?.length ||
+        (build?.network && !['default', 'none'].includes(build.network))) {
+      throw Error('Use an unprivileged build without host networking, SSH or secrets')
+    }
   }
   if (!config.services?.web) throw Error('Missing web service')
 }

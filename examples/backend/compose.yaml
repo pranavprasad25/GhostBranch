@@ -1,6 +1,9 @@
 services:
   web:
     build: .
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
     ports:
       - "127.0.0.1::3000"
     volumes:
