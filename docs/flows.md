@@ -1,6 +1,6 @@
 # Writing a journey
 
-A flow is a UTF-8 JSON file. The first step opens a path on each of the two origins. GhostBranch moves through the remaining steps in order and waits for both sides before taking each pair of screenshots.
+A flow is a UTF-8 JSON file. Flows, HAR files, session projections and mappings have a 16 MiB limit per input. The first step opens a path on each of the two origins. GhostBranch moves through the remaining steps in order and waits for both sides before taking each pair of screenshots.
 
 ## Record a starting point
 
@@ -15,7 +15,9 @@ node dist/cli.js record http://localhost:3000/cart --flow cart.local.json
 3. Press **F8** to save or close the page. The terminal prints each captured action. Recording also stops at 100 steps. Existing files are never replaced.
 4. Review the JSON. Rename the journey, give important steps a `title`, remove accidental clicks and replace positional CSS with stable test IDs or accessible names. Add new fixtures or masks as needed.
 
-Use the main tab only. A click that navigates in the same tab is replayed as a click. Typing a second URL in the address bar is not recorded. Use another `goto` for that. Browser chrome, popups, frames, drag-and-drop, uploads, custom keyboard shortcuts and hover states are outside the recorder's scope. The initial URL can have a path and a hash. Put query strings in a reviewed flow if needed.
+Use the main tab only. A click that navigates in the same tab is replayed as a click. Typing a second URL in the address bar is not recorded. Use another `goto` for that. Browser chrome, popups, frames, drag-and-drop, uploads, custom keyboard shortcuts and hover states are outside the recorder's scope. The initial URL can have a path and a simple hash route. Credentials, queries and fragment parameters are rejected. Put synthetic query strings in a reviewed flow if needed.
+
+The recorder reserves a new file before launching the browser. An interrupted recording can leave an empty file. Choose a fresh filename to retry.
 
 The recorder skips password and file inputs, common sensitive autocomplete fields and elements inside `[data-ghostbranch-private]`. Ordinary typed values, selected text and the initial path and hash are saved. Use synthetic data throughout. An application that reflects private data elsewhere can still expose it in a recording or report. This repository ignores `*.local.json` by default.
 
@@ -50,7 +52,7 @@ Only `name` and `steps` are required. Unknown keys fail validation. The defaults
 | `viewport` | CSS pixels. Width 320–2560, height 240–1600. |
 | `timeoutMs` | Playwright action timeout, 100–30000 ms. Text checks retry within this period. |
 | `settleMs` | Additional delay after both actions finish, 0–2000 ms. Prefer a visible checkpoint for asynchronous content. |
-| `mask` | Up to 40 CSS selectors covered by solid rectangles on both images. Layout changes can still move the rectangles. |
+| `mask` | Up to 40 additional CSS selectors covered by solid rectangles on both images. Password and file inputs, payment and one-time-code autocomplete fields, and `[data-ghostbranch-private]` are masked automatically. Layout changes can still move the rectangles. |
 | `fixtures` | Up to 100 JSON responses keyed by verb and exact path including query order. Default method `GET` and status `200`. |
 | `steps` | One to 100 actions. Use `title` on any step to customize its timeline label. |
 

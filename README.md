@@ -3,6 +3,7 @@
 **Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
 
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
+[![Security checks](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-5545b8)](LICENSE)
 
 A checkout button changes color. Later, the same button stops applying a 20% discount. Which change broke the customer's order?
@@ -20,7 +21,7 @@ Use **Git, Node.js 24 and npm**. Run these commands in a terminal.
 ```sh
 git clone https://github.com/pranavprasad25/GhostBranch.git
 cd GhostBranch
-npm ci
+npm ci --ignore-scripts
 npm run browser
 npm run demo
 ```
@@ -140,14 +141,16 @@ GhostBranch is a local TypeScript CLI using Playwright, Git worktrees and Pixelm
 
 Use trusted code and disposable test data. Builds run with your permissions. Browser contexts isolate cookies and storage, while requests to a shared backend can still change real data. The browser runner blocks off-origin HTTP traffic, service workers and WebSockets. Apps that depend on external resources may need local fixtures. Reports can contain private screenshots, pathnames, typed values and error messages. Inspect them before sharing.
 
-Use `--redact` to produce a summary without screenshots or user text. See the [two-phase checklist and acceptance tests](ROADMAP.md).
+Use `--redact` to produce a summary without screenshots or user text. Review the [security and privacy guide](SECURITY.md) before running builds or sharing artifacts. [Report a vulnerability privately](https://github.com/pranavprasad25/GhostBranch/security/advisories/new).
+
+See the [two-phase checklist and acceptance tests](ROADMAP.md) for implementation details.
 
 ## Install a packaged build
 
-Download `ghostbranch-0.2.0.tgz` and `SHA256SUMS` from the [GitHub release](https://github.com/pranavprasad25/GhostBranch/releases/tag/v0.2.0). Verify the file checksum, then run the following in a new folder containing the archive.
+The [v0.2.0 archive](https://github.com/pranavprasad25/GhostBranch/releases/tag/v0.2.0) predates the security updates on `main`. For the updated build, follow the quick start above and run `npm run check:package` in the checkout. It writes `ghostbranch-0.2.1.tgz` and its `.sha256` file under `.ghostbranch/release/`. Copy the verified archive to a new folder and run the following commands there.
 
 ```sh
-npm install ./ghostbranch-0.2.0.tgz
+npm install --ignore-scripts ./ghostbranch-0.2.1.tgz
 npx playwright install chromium
 npx ghostbranch demo
 npx ghostbranch demo --step 5

@@ -1,10 +1,17 @@
 {
   "name": "ghostbranch",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Compare one browser journey across two local web apps or Git revisions",
   "private": true,
   "repository": "github:pranavprasad25/GhostBranch",
-  "files": ["dist", "report", "examples", "docs", "ROADMAP.md", "CONTRIBUTING.md"],
+  "files": [
+    "dist/*.js",
+    "report/shell.html", "report/style.css", "report/view.js", "report/summary.cjs",
+    "examples/checkout.flow.json", "examples/checkout/index.html", "examples/backend.flow.json",
+    "examples/backend/Dockerfile", "examples/backend/compose.yaml", "examples/backend/server.mjs",
+    "docs/checkout.png", "docs/investigation.png", "docs/flows.md", "docs/investigations.md",
+    "ROADMAP.md", "CONTRIBUTING.md", "SECURITY.md"
+  ],
   "license": "MIT",
   "type": "module",
   "bin": {

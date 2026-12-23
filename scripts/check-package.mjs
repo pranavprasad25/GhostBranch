@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { temporary } from '../dist/git.js'
@@ -12,7 +13,12 @@ await mkdir(destination, { recursive: true })
 const pack = await npm('pack', '--json', '--ignore-scripts', '--pack-destination', destination)
 const [artifact] = JSON.parse(pack.stdout)
 const archive = join(destination, artifact.filename)
-assert.ok(artifact.files.every(f => /^(dist\/|examples\/|report\/|docs\/|package\.json$|LICENSE$|README\.md$|ROADMAP\.md$|CONTRIBUTING\.md$)/.test(f.path)))
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const { stdout } = await exec('git', ['ls-files', '-z', '--', 'src/*.ts'])
+const compiled = stdout.split('\0').filter(Boolean).map(path => path.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js'))
+const expected = ['package.json', 'README.md', 'LICENSE', ...compiled,
+  ...manifest.files.filter(path => path !== 'dist/*.js')]
+assert.deepEqual(artifact.files.map(f => f.path).sort(), expected.sort(), 'Unexpected or missing package files')
 console.log('Built', archive)
 await temporary(async cwd => {
   await npm('install', '--prefix', cwd, '--no-audit', '--no-fund', '--ignore-scripts', '--prefer-offline', archive)
@@ -26,3 +32,6 @@ await temporary(async cwd => {
   assert.ok((await readFile(join(cwd, 'run', 'report.html'), 'utf8')).includes('data:image/png'))
   console.log('Fresh installation and demo passed for', artifact.version)
 })
+const digest = createHash('sha256').update(await readFile(archive)).digest('hex')
+await writeFile(archive + '.sha256', digest + '  ' + artifact.filename + '\n')
+console.log('SHA-256', digest)

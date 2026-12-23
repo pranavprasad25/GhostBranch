@@ -1,10 +1,12 @@
 # Contributing to GhostBranch
 
+For a suspected vulnerability, follow the [private reporting instructions](SECURITY.md).
+
 Read the [roadmap](ROADMAP.md) to see which behavior belongs to each phase. For bug reports include the operating system, Node and Git versions, command, expected result and a minimal synthetic reproduction. Keep private URLs, customer inputs and real reports out of public issues.
 
 ## Local checks
 
-Use Git, Node.js 24 and npm. Run `npm ci`, `npm run browser` and `npm test`. Linux hosts may require `npx playwright install --with-deps chromium`. The suite compiles the CLI and exercises real Git repositories and Chromium. It does not need a remote account or an AI key.
+Use Git, Node.js 24 and npm. Run `npm ci --ignore-scripts`, `npm run browser` and `npm test`. Linux hosts may require `npx playwright install --with-deps chromium`. The suite compiles the CLI and exercises real Git repositories and Chromium. It does not need a remote account or an AI key.
 
 - `src/flow.ts` validates the JSON format. Update [the reference](docs/flows.md) when the schema changes.
 - `src/git.ts`, `src/server.ts` and `src/environments.ts` manage checkouts, builds and local hosting.

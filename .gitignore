@@ -11,3 +11,11 @@ test-results/
 *.tgz
 *.har
 *.har.zip
+*.tgz.sha256
+*.pem
+*.pfx
+*.p12
+*.key
+playwright/.auth/
+storageState.json
+regression.mjs

@@ -154,14 +154,16 @@ node dist/cli.js compare HEAD HEAD --compose examples/backend/compose.yaml --flo
 
 The [example backend](../examples/backend/) counts visits in SQLite. Each revision must independently show visit 1 then visit 2. Supply a trusted Compose file inside both revisions, with a `web` service exposing container port 3000 (or `--port`) on a dynamic `127.0.0.1` port. Give slow dependencies health checks. The runner sends `HEAD /` to test readiness.
 
-GhostBranch uses distinct Compose project names. It rejects external or explicitly shared volume names, bind mounts, host networking and ports exposed beyond loopback. Use ordinary project-scoped volumes with synthetic seed data. On teardown it removes each project's services, volumes and locally built images. Never point these stacks at shared production infrastructure. Compose files can execute arbitrary code. Inspect every selected revision first.
+GhostBranch uses distinct Compose project names. Use ordinary project-scoped local volumes and bridge networks. The runner rejects host bindings, external or shared resources, custom volume driver options, elevated permissions, host devices and ports exposed beyond loopback. It also rejects service secrets and configs, SSH forwarding and build secrets. The example runs as a non-root user with a read-only root filesystem and a writable SQLite volume.
+
+On teardown the runner removes each project's services, volumes and locally built images. Use synthetic seed data and keep stacks away from shared production infrastructure. Compose files can execute arbitrary code. Inspect every selected revision first.
 
 ## Pull request reviews and retention
 
 The [composite action](../action.yml) compares committed static sites in Chromium. See the [working workflow](../.github/workflows/review.yml). Use `pull_request` with read-only contents permission, a GitHub-hosted Linux runner, Node 24, a full checkout and `persist-credentials: false`. Do not pass secrets or use privileged events or self-hosted runners for untrusted contributions. For external projects pin the GhostBranch action to a reviewed commit SHA.
 
 ```yaml
-- uses: pranavprasad25/GhostBranch@v0.2.0
+- uses: pranavprasad25/GhostBranch@1a50dbf1c24fe265a6f34a4f3149df31f6319936
   with:
     base: ${{ github.event.pull_request.base.sha }}
     candidate: ${{ github.event.pull_request.head.sha }}
@@ -171,6 +173,6 @@ The [composite action](../action.yml) compares committed static sites in Chromiu
     retention-days: '3'
 ```
 
-The action takes full commit IDs. It has no build, Compose or model input. It writes a job summary and uploads redacted HTML and JSON, including when the selected check fails. Retention defaults to three days and accepts 1–30 days within the repository's limits.
+The action takes full commit IDs and a regular flow file inside the checkout. It has no build, Compose or model input. It writes a job summary and uploads redacted HTML and JSON, including when the selected check fails. Retention defaults to three days and accepts 1–30 days within the repository's limits.
 
 Local directories remain until you remove them. Use `--redact` at collection time to omit image files, names, actual text, paths and error details from comparison artifacts. A redacted hunt omits source, values, signatures and the exported script but retains commit IDs, verdicts and counts. Redaction cannot sanitize build output, original inputs, external logs or old reports. Keep sensitive files out of version control.
