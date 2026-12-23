@@ -26,10 +26,14 @@ test('demo exits on the selected policy and produces a working standalone HTML f
     assert.deepEqual(result.frames[1].differences, ['visual'])
     const standalone = join(dir, 'standalone.html')
     await copyFile(join(out, 'report.html'), standalone)
+    const html = await readFile(standalone, 'utf8')
+    assert.doesNotMatch(html, /unsafe-inline|__GB_NONCE__/)
+    assert.match(html, /script-src 'nonce-[A-Za-z0-9+/]{24}'/)
     await withBrowser(signal, false, async browser => {
       const page = await newPage(browser, { viewport: { width: 1360, height: 900 }, timeoutMs: 4000 })
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
+      page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
       page.on('request', request => { if (/^https?:/.test(request.url())) errors.push(request.url()) })
       await page.goto(pathToFileURL(standalone).href)
       assert.equal(await page.locator('#title').innerText(), 'Verify total')

@@ -43,9 +43,8 @@ const steps = frames.map((frame, i) => {
 
 function picture(file, caption) {
   if (!file) return node('p', 'No image retained', 'empty')
-  const img = document.createElement('img')
+  const img = el(file).content.querySelector('img').cloneNode()
   img.alt = caption
-  img.src = 'data:image/png;base64,' + el(file).textContent
   return img
 }
 
