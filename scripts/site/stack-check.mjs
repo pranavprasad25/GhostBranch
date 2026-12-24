@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import { repository, route, directory, commands, filesIn, example } from '../../web/fullstack/github.js'
+import { repository, route, directory, commands, filesIn, example, commitLink } from '../../web/fullstack/github.js'
 
 const blob = { type: 'blob', size: 24, path: 'app/package.json', mode: '100644', sha: 'a'.repeat(40) }
 const files = (...more) => filesIn({ tree: [blob, ...more.map(item => ({ ...blob, ...item }))] }, 'app')
 assert.equal(repository('https://github.com/somebody/store.git/'), 'somebody/store')
+assert.throws(() => commitLink('somebody/store', 'other/path'))
+assert.throws(() => commitLink('https://example.org/repo', blob.sha))
 for (const bad of ['https://user@github.com/name/site', 'http://example.org/one/two', 'one/two/three', 'me/..']) {
   assert.throws(() => repository(bad))
 }
@@ -38,6 +40,13 @@ export async function checkStack(page, root) {
   await page.check('#trust')
   await page.click('#swap')
   assert.equal(await page.inputValue('#base'), example.commits[0].sha)
+  assert.equal(await page.getAttribute('#base-link', 'href'), 'https://github.com/' + example.repo + '/commit/' + example.commits[0].sha)
+  await page.locator('#base').evaluate(select => {
+    select.add(new Option('Unknown', 'f'.repeat(40), false, true))
+    select.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  assert.equal(await page.getAttribute('#base-link', 'href'), null)
+  await page.click('#example')
   assert.equal(await page.isChecked('#trust'), false)
   await page.click('#settings summary')
   for (const width of [320, 390, 768, 1024, 1366]) {

@@ -17,6 +17,11 @@ function revision(sha) {
   if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('Select a GitHub commit.')
   return sha
 }
+
+export function commitLink(repo, sha) {
+  const path = [...repository(repo).split('/'), 'commit', revision(sha)]
+  return new URL(path.map(encodeURIComponent).join('/'), 'https://github.com/').href
+}
 const api = async (repo, path, signal) => JSON.parse(await request('https://api.github.com/repos/' + repository(repo) + path, signal, 6000000))
 
 export async function commits(repo, page, signal) {

@@ -1,4 +1,4 @@
-import { repository, example, commits, project, directory, route } from './fullstack/github.js'
+import { repository, example, commits, project, directory, route, commitLink } from './fullstack/github.js'
 import { journey } from './studio/sources.js'
 import { compare } from './studio/runner.js'
 import { offlineReport } from './studio/report.js'
@@ -7,6 +7,7 @@ const el = id => document.getElementById(id)
 const write = (id, value) => { el(id).textContent = value }
 const value = id => el(id).value.trim()
 const names = ['base', 'head']
+const revisionLinks = new Map()
 const stages = ['left-stage', 'right-stage']
 let repo, page, controller, report
 const node = (tag, text = '', cls = '') => {
@@ -62,11 +63,15 @@ function updateSelection() {
     const sha = value(name)
     const link = el(name + '-link')
     link.textContent = sha.slice(0, 8) + ' ↗'
-    link.href = 'https://github.com/' + repo + '/commit/' + sha
+    const destination = revisionLinks.get(sha)
+    if (destination) link.href = destination
+    else link.removeAttribute('href')
   }
   write('hint', [value('directory'), value('api')].filter(Boolean).join(' · '))
 }
 function fill(items, append = false) {
+  if (!append) revisionLinks.clear()
+  for (const item of items) revisionLinks.set(item.sha, commitLink(repo, item.sha))
   for (const [i, name] of names.entries()) {
     const select = el(name)
     if (!append) select.replaceChildren()
@@ -84,6 +89,7 @@ function fill(items, append = false) {
 }
 function reset() {
   clearResults()
+  revisionLinks.clear()
   el('selected').hidden = true
   for (const id of ['api', 'directory', 'journey', 'port']) el(id).value = ''
   el('command').value = 'auto'
@@ -128,6 +134,7 @@ el('selected').oninput = e => { if (e.target !== el('trust')) updateSelection() 
 el('stop').onclick = () => controller?.abort()
 
 async function settings() {
+  if (!names.every(name => revisionLinks.has(value(name)))) throw Error('Select two commits from this repository.')
   if (value('base') === value('head')) throw Error('Choose two different commits.')
   if (!el('trust').checked) throw Error('Review both versions and confirm that you trust them first.')
   const file = el('journey').files[0]
