@@ -16,6 +16,7 @@ export async function documentation() {
   const policy = await read('SECURITY.md')
   const chapters = [
     ['studio', 'Browser studio', slice(await read('docs/studio.md'), '# Browser studio')],
+    ['fullstack', 'Full-stack Studio', slice(await read('docs/fullstack.md'), '# Full-stack Studio')],
     ['start', 'Quick start', slice(readme, '## Quick start', '## Find the breaking commit')
       .replace(/^!\[.+$/gm, '')],
     ['record', 'Record a journey', slice(flows, '## Record a starting point', '## Write or edit by hand')],
@@ -35,6 +36,8 @@ export async function documentation() {
     ['troubleshoot', 'Troubleshooting', slice(flows, '## Troubleshooting')]
   ]
   const links = {
+    'studio.md': '#studio',
+    'https://pranavprasad25.github.io/GhostBranch/fullstack/index.html': 'fullstack/index.html',
     'https://pranavprasad25.github.io/GhostBranch/studio.html': 'studio.html',
     'docs/flows.md': '#flow', 'flows.md': '#flow', 'investigations.md': '#hunt',
     'docs/investigations.md': '#hunt', 'investigations.md#repeatability-and-deeper-comparisons': '#inspect'

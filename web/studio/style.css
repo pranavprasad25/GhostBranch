@@ -5,6 +5,8 @@
 .studio-title p,.introline,legend,#why{color:var(--muted);font-size:16px;margin-top:12px}
 .studio-title .eyebrow{margin-bottom:14px}
 .studio-title a{flex:none}
+.studio-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.studio-links .textlink{margin:0}
 #sources{margin:28px 0 17px}
 #sources button{font-weight:550;padding:10px 0 12px;border-bottom:2px solid transparent;color:var(--muted)}
 #sources button[aria-pressed=true],#sources button:hover{border-color:var(--accent);color:var(--accent)}

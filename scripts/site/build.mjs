@@ -21,9 +21,17 @@ await mkdir(out, { recursive: true })
 for (const file of ['assets', 'sample', 'style.css', 'site.js']) await cp('web/' + file, out + '/' + file, { recursive: true })
 await writeFile(out + '/assets/sky.png', landscape())
 async function page(script, path, title, description, main) {
-  const html = layout.replaceAll('{{script}}', script).replace('{{path}}', path)
-    .replace('{{studioPolicy}}', script === 'studio' ? " https://api.github.com https://raw.githubusercontent.com; frame-src 'self'" : '')
-    .replace('{{extraStyle}}', script === 'studio' ? '<link rel="stylesheet" href="studio/style.css">' : '')
+  const stack = script === 'fullstack'
+  const prefix = stack ? '../' : ''
+  const github = ' https://api.github.com https://raw.githubusercontent.com'
+  const policy = stack ? github + "; worker-src 'self'; frame-src https://stackblitz.com https://*.local-credentialless.webcontainer-api.io" :
+    script === 'studio' ? github + "; frame-src 'self'" : ''
+  const html = layout.replaceAll('{{script}}', script)
+    .replace(/(href|src)="(?!https:|#|\{\{repo)/g, (_, attr) => attr + '="' + prefix)
+    .replace('{{path}}', path)
+    .replace('{{studioPolicy}}', policy)
+    .replace('{{extraStyle}}', stack ? '<meta name="referrer" content="strict-origin"><link rel="stylesheet" href="../studio/style.css"><link rel="stylesheet" href="style.css">' :
+      script === 'studio' ? '<link rel="stylesheet" href="studio/style.css">' : '')
     .replaceAll('{{title}}', title).replaceAll('{{description}}', description)
     .replace('{{main}}', () => main).replaceAll('{{repo}}', repo)
   await writeFile(out + '/' + (path || 'index.html'), icons(html))
@@ -45,10 +53,11 @@ await cp('web/commands.js', out + '/commands.js')
 await page('playground', 'playground.html', 'Playground — GhostBranch', 'Compare screenshots in your browser or build a command for your local project.', await read('web/playground.html'))
 
 await mkdir(out + '/studio', { recursive: true })
-for (const file of ['runner.js', 'sources.js', 'report.js', 'style.css']) await cp('web/studio/' + file, out + '/studio/' + file)
+for (const file of ['runner.js', 'sources.js', 'report.js', 'driver.js', 'style.css']) await cp('web/studio/' + file, out + '/studio/' + file)
 // Only this isolated frame may execute the HTML supplied for a comparison.
 // The host keeps the strict script and style policy used by the public site.
-const engine = await read('web/studio/frame.js')
+const driver = (await read('web/studio/driver.js')).replace('export function', 'function')
+const engine = driver + '\n' + await read('web/studio/frame.js')
 await writeFile(out + '/studio/frame.html', `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><title>Isolated preview</title></head><body>
@@ -62,3 +71,9 @@ await writeFile(out + '/studio/sample.json', JSON.stringify([
   { name: 'Discount field', html: broken }
 ]))
 await page('studio', 'studio.html', 'Studio — GhostBranch', 'Record and replay a journey against two HTML versions in your browser. Compare results and trace a failing check.', await read('web/studio.html'))
+await cp('web/fullstack', out + '/fullstack', { recursive: true })
+await cp('node_modules/@webcontainer/api/dist', out + '/fullstack/runtime', {
+  recursive: true, filter: path => !path.endsWith('.ts')
+})
+await cp('node_modules/@webcontainer/api/LICENSE', out + '/fullstack/runtime/LICENSE.txt')
+await page('fullstack', 'fullstack/index.html', 'Full-stack Studio — GhostBranch', 'Build two GitHub commits of a Node app in your browser and compare the rendered pages and API results.', await read('web/fullstack.html'))

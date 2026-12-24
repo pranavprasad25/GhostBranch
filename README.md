@@ -2,6 +2,8 @@
 
 **Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
 
+**[Build and compare a full-stack app](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html)** · Paste a public GitHub URL and select two commits. Full-stack Studio builds and starts each Node.js revision in a separate browser runtime. Compare rendered pages, requests and API responses, then download the results. No CLI or GitHub token required. Use trusted, single-port npm projects and synthetic data in desktop Chrome or Edge. [Read the setup guide](docs/fullstack.md).
+
 [Open Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) · [Website](https://pranavprasad25.github.io/GhostBranch/) · [Play the demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Compare images](https://pranavprasad25.github.io/GhostBranch/playground.html) · [Build a command](https://pranavprasad25.github.io/GhostBranch/playground.html#command) · [Search the docs](https://pranavprasad25.github.io/GhostBranch/docs.html)
 
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
@@ -166,6 +168,6 @@ The package contains the compiled CLI, examples and report templates. Use `npx g
 
 Run `npm test` for TypeScript compilation, unit tests and browser integration tests. [GitHub Actions](https://github.com/pranavprasad25/GhostBranch/actions) runs the suite on Windows and Linux. See [CONTRIBUTING.md](CONTRIBUTING.md) for the module map and testing guidance.
 
-The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test Studio, the replay, docs and playground in Chromium. Studio uses sandboxed browser previews. The CLI uses Git worktrees and Playwright.
+The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test Studio, the replay, docs and playground in Chromium. For an opt-in network test with the two public example commits and WebContainers, install full Chromium with `npx playwright install chromium` and run `node scripts/site/live-fullstack.mjs` after the site tests. The CLI uses Git worktrees and Playwright.
 
 [MIT License](LICENSE)

@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { serve } from '../../dist/server.js'
 import { PNG } from 'pngjs'
 import { checkStudio } from './studio-check.mjs'
+import { checkStack } from './stack-check.mjs'
 
 const local = !process.env.GHOSTBRANCH_SITE_URL && await serve('.ghostbranch/site')
 const base = local ? local.origin + '/' : process.env.GHOSTBRANCH_SITE_URL
@@ -129,6 +130,7 @@ try {
   await page.check('#consent')
   assert.match(await cmd(), /--consent/)
   await checkStudio(page, base)
+  await checkStack(page, base)
   assert.deepEqual(issues, [])
   assert.deepEqual(violations, [])
   console.log('Docs, screenshot comparison, downloads, local command validation and origin checks passed')

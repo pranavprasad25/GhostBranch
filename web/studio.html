@@ -5,7 +5,10 @@
       <h1>Compare versions.</h1>
       <p>Record a journey on one page. Replay it on both. No install needed.</p>
     </div>
-    <a class="textlink" href="docs.html#studio">Browser guide {{icon:right}}</a>
+    <div class="studio-links">
+      <a class="btn" href="fullstack/index.html">{{icon:branch}} Full-stack apps {{icon:right}}</a>
+      <a class="textlink" href="docs.html#studio">Browser guide {{icon:right}}</a>
+    </div>
   </div>
   <div class="tabs" id="sources" role="group" aria-label="Source">
     <button data-source="demo" aria-pressed="true">{{icon:play}} Checkout demo</button>
@@ -21,6 +24,7 @@
       <label>Intermediate versions (optional)<input id="middle-files" type="file" accept=".html,.htm" multiple></label>
     </div>
     <div id="github-config" hidden>
+      <a class="textlink" href="fullstack/index.html">Build two commits of a Node.js app {{icon:right}}</a>
       <div class="repo-grid">
         <label>Public repository<input id="repo" type="text" placeholder="owner/repo" autocomplete="off"></label>
         <label>HTML path<input id="path" type="text" value="index.html"></label>

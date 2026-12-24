@@ -1,0 +1,81 @@
+<div class="wrap workspace">
+  <div class="studio-title">
+    <div>
+      <div class="eyebrow">{{icon:branch}} Full-stack studio</div>
+      <h1>Build both commits.</h1>
+      <p>Run a Node.js app twice in your browser. Compare the page, requests and API output.</p>
+    </div>
+    <a class="textlink" href="../docs.html#fullstack">Setup guide {{icon:right}}</a>
+  </div>
+  <section class="setup">
+    <fieldset id="inputs" disabled>
+      <div class="line">
+        <label for="repository">{{icon:github}} Public GitHub repository</label>
+        <button class="bare" id="example">{{icon:play}} Try the record store</button>
+      </div>
+      <form id="find">
+        <input type="text" id="repository" required placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
+        <button class="btn primary">Find commits {{icon:right}}</button>
+      </form>
+      <div id="selected" hidden>
+        <div class="selection">
+          <label>Baseline<select id="base"></select></label>
+          <button class="btn" aria-label="Swap commits" title="Swap commits" id="swap">⇄</button>
+          <label>Candidate<select id="head"></select></label>
+        </div>
+        <div class="line">
+          <div class="refs"><a id="base-link" target="_blank" rel="noopener noreferrer"></a><span> → </span><a id="head-link" target="_blank" rel="noopener noreferrer"></a></div>
+          <button id="older" class="bare">Load older commits {{icon:down}}</button>
+        </div>
+        <details id="settings">
+          <summary>Build settings <span id="hint"></span></summary>
+          <div class="parameters">
+            <label>App folder<input type="text" placeholder="Repository root" id="directory"></label>
+            <label>Start script<select id="command"><option value="auto">Auto · start or dev</option><option value="start">npm start</option><option value="dev">npm run dev</option></select></label>
+            <label>Port<input type="number" id="port" min="1" max="65535" placeholder="First server"></label>
+            <label>Page path<input type="text" value="/" id="path"></label>
+            <label>API path · optional GET<input type="text" id="api" placeholder="/api/cart"></label>
+            <label>Settle time in ms<input type="number" id="settle" min="0" max="10000" value="1500"></label>
+          </div>
+          <label>Optional Studio journey<input type="file" id="journey" accept=".json"></label>
+          <p class="helper">Use a single-page flow without fixtures. The page path above replaces the initial route. Any API check runs after the final step.</p>
+        </details>
+        <p class="helper">Each version gets a separate WebContainer. GhostBranch installs npm packages, runs the build script if present and starts the app. Packages, builds and pages can access the internet.</p>
+        <label class="tick"><input type="checkbox" id="trust"> I trust both revisions and their dependencies. I’m using test data only.</label>
+        <button class="btn primary" id="compare">{{icon:play}} Build and compare</button>
+      </div>
+    </fieldset>
+    <div class="line"><div id="progress" role="status" aria-live="polite">Preparing the browser…</div><button class="btn" id="stop" hidden>{{icon:close}} Stop</button></div>
+    <div id="build" hidden>
+      <div class="builds">
+        <div><b>Baseline</b><span id="left-stage"></span></div>
+        <div><b>Candidate</b><span id="right-stage"></span></div>
+      </div>
+      <div id="live" class="mount" inert></div>
+      <details id="log-panel"><summary>Build log</summary><pre id="log"></pre></details>
+    </div>
+  </section>
+  <section id="results" hidden>
+    <div class="report-bar">
+      <h2 id="verdict" tabindex="-1">Comparison</h2>
+      <button id="offline" class="bare">{{icon:download}} Offline report</button>
+      <button id="json" class="bare">{{icon:download}} Report JSON</button>
+    </div>
+    <section class="desk" id="visual">
+      <div class="sides">
+        <div><div class="side-title">{{icon:branch}} Baseline <span id="left-sha"></span></div><img class="still" id="left-shot" alt="Baseline app"></div>
+        <div><div class="side-title">{{icon:branch}} Candidate <span id="right-sha"></span></div><img class="still" id="right-shot" alt="Candidate app"></div>
+      </div>
+      <div class="pixel" hidden><img id="pixels" alt="Pixels that changed highlighted in pink"></div>
+      <div class="desk-footer"><span id="caption"></span><button id="toggle-diff">{{icon:diff}} <span>Pixel diff</span></button></div>
+    </section>
+    <div id="steps-list"></div>
+    <div id="evidence"></div>
+    <p class="helper">Images are reconstructed from the DOM. Dynamic content, canvas, animations and remote assets may differ. Reports can contain rendered text, screenshots and API data. Review before sharing.</p>
+  </section>
+  <div class="limits">
+    <h2>What runs here?</h2>
+    <p>Public Node.js projects that serve a UI and backend from one port. Use desktop Chrome or Edge. Apps that need private credentials, native binaries, Docker or external databases need a separate environment.</p>
+    <a class="textlink" href="../studio.html">Compare static HTML or record a journey {{icon:right}}</a>
+  </div>
+</div>

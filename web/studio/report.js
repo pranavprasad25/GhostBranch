@@ -1,6 +1,6 @@
 // Produce an inert offline document with text nodes and host-rendered PNGs.
 // Never export an app's markup, scripts or source code.
-export function offlineReport(versions, frames, flow, verification, conclusion) {
+export function offlineReport(versions, frames, flow, verification, conclusion, repo) {
   const report = document.implementation.createHTMLDocument('GhostBranch · Comparison')
   const { head, body } = report
   function add(parent, tag, content) {
@@ -25,12 +25,14 @@ export function offlineReport(versions, frames, flow, verification, conclusion) 
     h1,h2{line-height:1.15;letter-spacing:-.04em}strong{color:#c2adff}
     section{padding:1.5em 0;border-top:1px solid #45445e;break-inside:avoid}
     article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere}
     img{width:100%;display:block;margin-top:1em}details{margin-top:1em}summary{cursor:pointer;color:#cebdfd}
     @media(max-width:650px){article{grid-template-columns:1fr}}
     @media print{body,strong{background:white;color:black}}
   </style>`
-  add(body, 'strong', 'GhostBranch / Browser studio')
+  add(body, 'strong', repo ? 'GhostBranch / Full-stack studio · ' + repo : 'GhostBranch / Browser studio')
   add(body, 'h1', versions[0].name + ' → ' + versions.at(-1).name)
+  if (repo) add(body, 'p', versions.map(v => v.commit).join(' → '))
   add(body, 'p', 'DOM-based comparison · ' + flow.viewport.width + ' × ' + flow.viewport.height + ' · ' + new Date().toISOString())
   if (verification.length) {
     add(body, 'h2', conclusion)
@@ -54,6 +56,16 @@ export function offlineReport(versions, frames, flow, verification, conclusion) 
         const img = add(piece, 'img')
         img.alt = label + ' preview'
         img.src = frame.images[j]
+      }
+      if (repo) {
+        add(piece, 'p', 'Page HTTP ' + (side.pageStatus || 'unknown'))
+        for (const call of side.calls) add(piece, 'div', call)
+        if (side.response) {
+          add(piece, 'h3', 'API · HTTP ' + side.response.status)
+          add(piece, 'pre', side.response.body)
+        }
+        add(piece, 'h3', 'Rendered text')
+        add(piece, 'pre', side.text)
       }
     }
     if (frame.images) {

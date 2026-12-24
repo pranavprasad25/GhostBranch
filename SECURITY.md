@@ -8,6 +8,8 @@ Security fixes land on `main`. Use the current source for the latest protections
 
 ## Before running a comparison
 
+Full-stack Studio runs user-selected public Node.js apps with WebContainers. Only run reviewed commits and dependencies. Package lifecycle scripts, builds, app code and replayed actions have network access. Keep production services and credentials out of the test. This mode requires no tokens. Treat logs and exported page text, images and API bodies as potentially sensitive. See the [full-stack guide](https://pranavprasad25.github.io/GhostBranch/docs.html#fullstack).
+
 Browser Studio executes trusted static pages in isolated frames with scripts enabled and network restrictions. Use only code you have reviewed. Test with synthetic data. A page may still consume resources or repeat sensitive text outside masked controls. GitHub mode contacts GitHub about the selected public repository. See the [Studio guide](https://pranavprasad25.github.io/GhostBranch/docs.html#studio).
 
 - Use a disposable test account, synthetic inputs and a separate database. Mirroring, benchmarking and history searches repeat actions and can repeat writes.

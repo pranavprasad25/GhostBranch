@@ -43,23 +43,24 @@ export async function resources(version, paths, signal) {
   return assets
 }
 
-async function request(url, signal, limit) {
+export async function request(url, signal, limit, binary = false) {
   const res = await fetch(url, { signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })
   if ([403, 429].includes(res.status)) throw Error('GitHub rate limit or access denied. Try local files or retry later.')
   if (!res.ok || !res.body) throw Error('GitHub could not load that public repository, revision or file. Check the path and names.')
   if (+res.headers.get('content-length') > limit) throw Error('GitHub response too large. Narrow the range or choose smaller files.')
   const reader = res.body.getReader()
-  const decoder = new TextDecoder()
-  let size = 0, text = ''
+  const chunks = []
+  let size = 0
   try {
     while (true) {
       const { value, done } = await reader.read()
       if (done) break
       size += value.byteLength
       if (size > limit) throw Error('GitHub response exceeds the size limit.')
-      text += decoder.decode(value, { stream: true })
+      chunks.push(value)
     }
-    return text + decoder.decode()
+    const body = new Blob(chunks)
+    return binary ? new Uint8Array(await body.arrayBuffer()) : await body.text()
   } finally { await reader.cancel() }
 }
 
