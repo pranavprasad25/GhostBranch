@@ -16,6 +16,7 @@
     "examples/backend/Dockerfile",
     "examples/backend/compose.yaml",
     "examples/backend/server.mjs",
+    "docs/ghostbranch.png",
     "docs/checkout.png",
     "docs/investigation.png",
     "docs/flows.md",

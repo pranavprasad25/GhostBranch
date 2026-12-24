@@ -1,28 +1,44 @@
-# GhostBranch
+# [![GhostBranch — Find the commit that broke it](docs/ghostbranch.png)](https://pranavprasad25.github.io/GhostBranch/)
 
-**Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
+**Website → [pranavprasad25.github.io/GhostBranch](https://pranavprasad25.github.io/GhostBranch/)** · [Live demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Documentation](https://pranavprasad25.github.io/GhostBranch/docs.html) · [CLI quick start](#quick-start)
 
-**[Build and compare a full-stack app](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html)** · Paste a public GitHub URL and select two commits. Full-stack Studio builds and starts each Node.js revision in a separate browser runtime. Compare rendered pages, requests and API responses, then download the results. No CLI or GitHub token required. Use trusted, single-port npm projects and synthetic data in desktop Chrome or Edge. [Read the setup guide](docs/fullstack.md).
-
-[Open Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) · [Website](https://pranavprasad25.github.io/GhostBranch/) · [Play the demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Compare images](https://pranavprasad25.github.io/GhostBranch/playground.html) · [Build a command](https://pranavprasad25.github.io/GhostBranch/playground.html#command) · [Search the docs](https://pranavprasad25.github.io/GhostBranch/docs.html)
+GhostBranch replays the same clicks, form entries and checks on two versions of a web app. Inspect each step side by side, then trace a failed text check through Git history to find the commit that introduced it.
 
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
 [![Security checks](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-5545b8)](LICENSE)
 
-A checkout button changes color. Later, the same button stops applying a 20% discount. Which change broke the customer's order?
+## Try it in your browser
 
-GhostBranch opens both versions in isolated browser sessions, performs the same actions on each and captures a pair of screenshots after every step. Open the offline report to compare the page, inspect HTTP outcomes and browser errors, and see the exact text that failed a check.
+**No installation or GitHub token required.** Choose a starting point based on what you want to compare.
 
-**Use GhostBranch without installing anything.** [Browser Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) runs the checkout example, local HTML files and small static pages from public GitHub repositories. Record a journey, compare DOM-based images, trace a failing text check across up to twelve versions and download your report. Use trusted test pages only. See the [browser guide](https://pranavprasad25.github.io/GhostBranch/docs.html#studio) for limits. The CLI below supports full builds and native browser screenshots.
+| What you have | Where to start | What you can do |
+| --- | --- | --- |
+| A public Node.js repository | [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) | Build two commits and compare the rendered pages, requests and API responses. |
+| Local HTML files or a public static site on GitHub | [Browser Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) | Record a journey, mirror actions and trace a failed text check across up to 12 versions. |
+| Two screenshots | [Image playground](https://pranavprasad25.github.io/GhostBranch/playground.html) | Highlight changed pixels, adjust the tolerance and download a diff. |
 
-[Quick start](#quick-start) · [Record a journey](#record-a-journey) · [Flow reference](docs/flows.md) · [Investigation guide](docs/investigations.md) · [Two-phase roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+### Compare two commits from GitHub
 
-![Checkout comparison in GhostBranch. Step 2 changes the button color. Step 5 shows a baseline total of ₹800 and a candidate total of ₹1,000.](docs/checkout.png)
+1. Open [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) in desktop Chrome or Edge. Paste a public repository URL and select **Find commits**.
+2. Choose a baseline and a candidate. Under **Build settings**, set the app folder if needed and optionally add a read-only API path.
+3. Review both revisions and their dependencies. Confirm you trust them, then select **Build and compare**. Inspect the results or download an offline report.
+
+**Try the record store** loads two example commits. See how adding ₹75 shipping changes the total from ₹800 to ₹875 in both the checkout and the API.
+
+Full-stack Studio supports npm apps that serve the UI and backend on one port. Builds run in your browser and can access the network. Use test data only. See the [full-stack guide](https://pranavprasad25.github.io/GhostBranch/docs.html#fullstack) for limits or use the [CLI](#quick-start) for local servers, Docker Compose and native Playwright screenshots.
+
+### Find a broken checkout
+
+In the [coupon demo](https://pranavprasad25.github.io/GhostBranch/#demo), the first visible change is a button turning purple. A later commit breaks the discount. The same `SAVE20` coupon now leaves the customer paying **₹1,000 instead of ₹800**.
+
+Open [Browser Studio](https://pranavprasad25.github.io/GhostBranch/studio.html), select **Run comparison**, then **Trace first failure**. GhostBranch repeats the check on each of three versions to verify which commit changed the price.
+
+[![Replay the coupon demo. Step 2 changes the button color. Step 5 shows ₹800 on the baseline and ₹1,000 on the candidate.](docs/checkout.png)](https://pranavprasad25.github.io/GhostBranch/#demo)
 
 ## Quick start
 
-Use **Git, Node.js 24 and npm**. Run these commands in a terminal.
+To run the checkout demo locally, install **Git, Node.js 24 and npm**. Run these commands in a terminal.
 
 ```sh
 git clone https://github.com/pranavprasad25/GhostBranch.git
@@ -34,9 +50,9 @@ npm run demo
 
 On Linux machines missing browser libraries, use `npx playwright install --with-deps chromium` in place of `npm run browser`.
 
-The demo creates a temporary Git repository with three commits and an [example store](examples/checkout/index.html). It compares the first and last commits using the [SAVE20 flow](examples/checkout.flow.json). No sign-in, cloud service or model is required.
+The CLI creates a temporary Git repository with three commits and an [example store](examples/checkout/index.html). It compares the first and last commits using the [SAVE20 flow](examples/checkout.flow.json).
 
-**Open the `report.html` path printed in the terminal.** The default output is a fresh directory under `.ghostbranch/`. Use the first-difference and first-failure buttons to jump between two checkpoints.
+**Open the `report.html` path printed in the terminal.** Use the first-difference and first-failure buttons to jump between the visual change and the broken check.
 
 | Step | What happened |
 | --- | --- |
@@ -44,7 +60,7 @@ The demo creates a temporary Git repository with three commits and an [example s
 | 4 · Apply coupon | Both pages receive the same discount response. The displayed totals diverge. |
 | 5 · Verify total | The baseline shows ₹800. The candidate shows ₹1,000 and fails the check. |
 
-Use the arrow keys to move through the journey. Switch between side-by-side screenshots, a draggable wipe and a highlighted pixel diff. Each run includes **`report.html`** with embedded images, **`result.json`** for scripts and **`frames/`** with individual PNGs.
+Use the arrow keys to move through the journey. Switch between side-by-side screenshots, a draggable wipe and a highlighted pixel diff. Each run creates a directory under `.ghostbranch/` with **`report.html`**, **`result.json`** and individual PNGs in **`frames/`**.
 
 The demo intentionally contains a regression and exits successfully by default. Run `node dist/cli.js demo --fail-on checks` to see exit code 1.
 
@@ -70,7 +86,7 @@ The search uses Git bisection, then audits the entire first-parent range for rev
 
 ## Compare your own app
 
-The demo builds the CLI. For a fresh install without the demo, run `npm run build` after installing dependencies. Run the following commands from the GhostBranch checkout.
+The demo builds the CLI. If you skipped it, run `npm run build` after installing dependencies. Run the following commands from the GhostBranch checkout or [build a command in the playground](https://pranavprasad25.github.io/GhostBranch/playground.html#command).
 
 ### Try a clean comparison
 
@@ -134,7 +150,7 @@ A failed check on both sides can indicate a stale expectation. GhostBranch recor
 
 ## Scope and privacy
 
-GhostBranch is a local TypeScript CLI using Playwright, Git worktrees and Pixelmatch. Chromium is the default engine. Run `npm run browsers` to install Firefox and WebKit too. Browser rendering can vary across machines. Dynamic pages need stable data and explicit checks.
+The browser studios reconstruct images from the DOM. Canvas content, animations and some styles can look different. The CLI captures native screenshots with Playwright and compares them with Pixelmatch. Chromium is the default engine. Run `npm run browsers` to install Firefox and WebKit too.
 
 | Task | Starting point |
 | --- | --- |
@@ -145,11 +161,9 @@ GhostBranch is a local TypeScript CLI using Playwright, Git worktrees and Pixelm
 | Run independent backend databases | [Docker Compose example](docs/investigations.md#separate-test-backends-with-docker-compose) |
 | Review a pull request | [GitHub Action and report retention](docs/investigations.md#pull-request-reviews-and-retention) |
 
-Use trusted code and disposable test data. Builds run with your permissions. Browser contexts isolate cookies and storage, while requests to a shared backend can still change real data. The browser runner blocks off-origin HTTP traffic, service workers and WebSockets. Apps that depend on external resources may need local fixtures. Reports can contain private screenshots, pathnames, typed values and error messages. Inspect them before sharing.
+Use trusted code and disposable test data. Local builds run with your permissions. Browser contexts isolate cookies and storage, but requests to a shared backend can still change real data. The CLI blocks off-origin HTTP traffic, service workers and WebSockets during replay. Apps that depend on external resources may need local fixtures.
 
-Use `--redact` to produce a summary without screenshots or user text. Review the [security and privacy guide](SECURITY.md) before running builds or sharing artifacts. [Report a vulnerability privately](https://github.com/pranavprasad25/GhostBranch/security/advisories/new).
-
-See the [two-phase checklist and acceptance tests](ROADMAP.md) for implementation details.
+Reports can contain screenshots, typed values, paths, API data and error messages. Review them before sharing. The CLI's `--redact` option produces a summary without screenshots or user text. See the [security and privacy guide](SECURITY.md) or [report a vulnerability privately](https://github.com/pranavprasad25/GhostBranch/security/advisories/new).
 
 ## Install a packaged build
 
@@ -168,6 +182,8 @@ The package contains the compiled CLI, examples and report templates. Use `npx g
 
 Run `npm test` for TypeScript compilation, unit tests and browser integration tests. [GitHub Actions](https://github.com/pranavprasad25/GhostBranch/actions) runs the suite on Windows and Linux. See [CONTRIBUTING.md](CONTRIBUTING.md) for the module map and testing guidance.
 
-The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test Studio, the replay, docs and playground in Chromium. For an opt-in network test with the two public example commits and WebContainers, install full Chromium with `npx playwright install chromium` and run `node scripts/site/live-fullstack.mjs` after the site tests. The CLI uses Git worktrees and Playwright.
+The website lives in `web/`. Run `npm run site:test` to generate the site under `.ghostbranch/site/` and test both studios, the replay, docs and playground in Chromium.
 
-[MIT License](LICENSE)
+For an opt-in network test with the two public example commits and WebContainers, install full Chromium with `npx playwright install chromium` and run `node scripts/site/live-fullstack.mjs` after the site tests.
+
+[Roadmap](ROADMAP.md) · [Flow reference](docs/flows.md) · [Investigation guide](docs/investigations.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
