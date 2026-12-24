@@ -2,7 +2,7 @@
 
 **Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
 
-[Website](https://pranavprasad25.github.io/GhostBranch/) · [Play the demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Compare images](https://pranavprasad25.github.io/GhostBranch/playground.html) · [Build a command](https://pranavprasad25.github.io/GhostBranch/playground.html#command) · [Search the docs](https://pranavprasad25.github.io/GhostBranch/docs.html)
+[Open Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) · [Website](https://pranavprasad25.github.io/GhostBranch/) · [Play the demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Compare images](https://pranavprasad25.github.io/GhostBranch/playground.html) · [Build a command](https://pranavprasad25.github.io/GhostBranch/playground.html#command) · [Search the docs](https://pranavprasad25.github.io/GhostBranch/docs.html)
 
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
 [![Security checks](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml)
@@ -11,6 +11,8 @@
 A checkout button changes color. Later, the same button stops applying a 20% discount. Which change broke the customer's order?
 
 GhostBranch opens both versions in isolated browser sessions, performs the same actions on each and captures a pair of screenshots after every step. Open the offline report to compare the page, inspect HTTP outcomes and browser errors, and see the exact text that failed a check.
+
+**Use GhostBranch without installing anything.** [Browser Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) runs the checkout example, local HTML files and small static pages from public GitHub repositories. Record a journey, compare DOM-based images, trace a failing text check across up to twelve versions and download your report. Use trusted test pages only. See the [browser guide](https://pranavprasad25.github.io/GhostBranch/docs.html#studio) for limits. The CLI below supports full builds and native browser screenshots.
 
 [Quick start](#quick-start) · [Record a journey](#record-a-journey) · [Flow reference](docs/flows.md) · [Investigation guide](docs/investigations.md) · [Two-phase roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
@@ -164,6 +166,6 @@ The package contains the compiled CLI, examples and report templates. Use `npx g
 
 Run `npm test` for TypeScript compilation, unit tests and browser integration tests. [GitHub Actions](https://github.com/pranavprasad25/GhostBranch/actions) runs the suite on Windows and Linux. See [CONTRIBUTING.md](CONTRIBUTING.md) for the module map and testing guidance.
 
-The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test the replay, docs and playground in Chromium. The public playground processes image files in the browser. Git operations and browser automation run locally through the CLI.
+The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test Studio, the replay, docs and playground in Chromium. Studio uses sandboxed browser previews. The CLI uses Git worktrees and Playwright.
 
 [MIT License](LICENSE)

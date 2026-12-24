@@ -3,13 +3,15 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { serve } from '../../dist/server.js'
 import { PNG } from 'pngjs'
+import { checkStudio } from './studio-check.mjs'
 
 const local = !process.env.GHOSTBRANCH_SITE_URL && await serve('.ghostbranch/site')
 const base = local ? local.origin + '/' : process.env.GHOSTBRANCH_SITE_URL
 const browser = await chromium.launch()
 const snapshot = JSON.parse(await readFile('web/sample/replay.json', 'utf8'))
 try {
-  const page = await browser.newPage({ viewport: { width: 1366, height: 850 }, reducedMotion: 'reduce' })
+  const context = await browser.newContext({ viewport: { width: 1366, height: 850 }, reducedMotion: 'reduce' })
+  const page = await context.newPage()
   page.setDefaultTimeout(15000)
   const issues = []
   const violations = []
@@ -126,6 +128,7 @@ try {
   assert.equal(await page.isDisabled('[data-copy]'), true)
   await page.check('#consent')
   assert.match(await cmd(), /--consent/)
+  await checkStudio(page, base)
   assert.deepEqual(issues, [])
   assert.deepEqual(violations, [])
   console.log('Docs, screenshot comparison, downloads, local command validation and origin checks passed')

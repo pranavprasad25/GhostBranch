@@ -1,0 +1,92 @@
+<div class="wrap workspace">
+  <div class="studio-title">
+    <div>
+      <div class="eyebrow">{{icon:branch}} Browser studio</div>
+      <h1>Compare versions.</h1>
+      <p>Record a journey on one page. Replay it on both. No install needed.</p>
+    </div>
+    <a class="textlink" href="docs.html#studio">Browser guide {{icon:right}}</a>
+  </div>
+  <div class="tabs" id="sources" role="group" aria-label="Source">
+    <button data-source="demo" aria-pressed="true">{{icon:play}} Checkout demo</button>
+    <button data-source="files" aria-pressed="false">{{icon:file}} Local HTML</button>
+    <button data-source="github" aria-pressed="false">{{icon:github}} Public GitHub</button>
+  </div>
+  <div id="demo-config" class="introline">Three live versions of a record store. Run the five-step coupon check or record your own actions.</div>
+  <fieldset id="custom" hidden>
+    <legend>Use trusted static HTML with CSS and classic JavaScript. Modules, remote assets and live backends are unsupported.</legend>
+    <div class="file-grid" id="files-config">
+      <label>Baseline<input id="base-file" type="file" accept=".html,.htm,.css,.js" multiple></label>
+      <label>Candidate<input id="head-file" type="file" accept=".html,.htm,.css,.js" multiple></label>
+      <label>Intermediate versions (optional)<input id="middle-files" type="file" accept=".html,.htm" multiple></label>
+    </div>
+    <div id="github-config" hidden>
+      <div class="repo-grid">
+        <label>Public repository<input id="repo" type="text" placeholder="owner/repo" autocomplete="off"></label>
+        <label>HTML path<input id="path" type="text" value="index.html"></label>
+        <label>Baseline ref<input id="from" type="text" placeholder="Tag, branch or SHA"></label>
+        <label>Candidate ref<input id="to" type="text" value="main"></label>
+      </div>
+      <label class="tick"><input id="with-history" type="checkbox"> Include first-parent history, up to 12 versions</label>
+    </div>
+    <p class="helper" id="source-note"></p>
+    <label class="tick"><input id="trusted" type="checkbox"> I trust these pages to run scripts in isolated previews. I’ll use test data only.</label>
+    <button class="btn primary" id="load">Load versions {{icon:right}}</button>
+  </fieldset>
+
+  <div id="progress" role="status" aria-live="polite"></div>
+  <div id="session" hidden>
+    <div class="runbar">
+      <button id="run" class="btn primary">{{icon:play}} Run comparison</button>
+      <button id="record" class="btn">{{icon:record}} Record journey</button>
+      <button id="pick" class="btn" aria-pressed="false" hidden>{{icon:search}} Pick text check</button>
+      <button id="stop" class="btn" hidden>Stop</button>
+      <label class="flow-file">{{icon:file}} Import flow<input id="import-flow" type="file" accept=".json,application/json"></label>
+      <button class="bare" id="save-flow">{{icon:download}} Save flow</button>
+    </div>
+    <div class="instruction" id="instruction" hidden></div>
+    <section class="desk" aria-label="Comparison">
+      <div class="sides">
+        <div class="side">
+          <div class="side-title">{{icon:branch}} <b>Baseline</b><span id="baseline-name"></span></div>
+          <div class="mount" id="left-app"></div>
+          <img class="still" id="left-shot" hidden alt="Baseline at selected step">
+        </div>
+        <div class="side">
+          <div class="side-title">{{icon:branch}} <b>Candidate</b><span id="candidate-name"></span></div>
+          <div class="mount" id="right-app"></div>
+          <img class="still" id="right-shot" hidden alt="Candidate at selected step">
+        </div>
+      </div>
+      <div class="pixel" hidden><img id="pixel-image" alt="Changed pixels highlighted in pink"></div>
+      <div class="desk-footer">
+        <span id="caption">Ready</span>
+        <button id="toggle-diff" hidden>{{icon:diff}} <span>Pixel diff</span></button>
+      </div>
+    </section>
+    <div class="report-bar">
+      <h2 id="journey-title">Journey</h2>
+      <button id="trace" class="btn primary" hidden>{{icon:search}} Trace first failure</button>
+      <button class="bare" id="html" hidden>{{icon:download}} Offline report</button>
+      <button class="bare" id="export" hidden>{{icon:download}} Report JSON</button>
+    </div>
+    <div id="steps-list" aria-label="Journey steps"></div>
+    <div class="evidence-panel" hidden>
+      <h3 id="evidence-title"></h3>
+      <div class="grid-values">
+        <div>Expected<strong id="expected"></strong></div>
+        <div>Baseline<strong id="observed-left"></strong></div>
+        <div>Candidate<strong id="observed-right"></strong></div>
+      </div>
+      <p id="requests"></p>
+    </div>
+    <section id="history-result" hidden aria-label="Verification">
+      <div class="eyebrow">{{icon:git}} Verification</div>
+      <h2 id="conclusion" role="status"></h2>
+      <p id="why"></p>
+      <ol id="timeline"></ol>
+    </section>
+    <p class="helper">Studio reconstructs images from the DOM. Canvas, animations and some styles may look different. Use synthetic data. Saved flows contain inputs, reports contain checked text, and HTML reports include page images.</p>
+  </div>
+  <div class="probe" inert aria-hidden="true"></div>
+</div>

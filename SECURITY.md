@@ -8,6 +8,8 @@ Security fixes land on `main`. Use the current source for the latest protections
 
 ## Before running a comparison
 
+Browser Studio executes trusted static pages in isolated frames with scripts enabled and network restrictions. Use only code you have reviewed. Test with synthetic data. A page may still consume resources or repeat sensitive text outside masked controls. GitHub mode contacts GitHub about the selected public repository. See the [Studio guide](https://pranavprasad25.github.io/GhostBranch/docs.html#studio).
+
 - Use a disposable test account, synthetic inputs and a separate database. Mirroring, benchmarking and history searches repeat actions and can repeat writes.
 - Review both revisions and every commit in a hunt range. Worktrees share Git metadata. Builds run with the caller's permissions. Docker Compose can execute arbitrary code and read host configuration. Use an isolated machine without credentials for unfamiliar projects.
 - Serve only the public build directory. Anyone with access to the local loopback port may be able to read its files. GhostBranch rejects links in static requests and restricts browser requests to the test origin. These measures do not sandbox the app or its backend.
