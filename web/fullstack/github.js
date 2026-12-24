@@ -10,7 +10,7 @@ export const example = {
 
 export function repository(input) {
   const repo = input.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/, '')
-  if (!/^[\w-]+\/[\w-][\w.-]*$/.test(repo)) throw Error('Paste a public github.com/owner/repository link.')
+  if (!/^[\w-]+\/[\w.-]+$/.test(repo) || /^\.+$/.test(repo.split('/')[1])) throw Error('Paste a public github.com/owner/repository link.')
   return repo
 }
 function revision(sha) {
@@ -24,8 +24,9 @@ export function commitLink(repo, sha) {
 }
 const api = async (repo, path, signal) => JSON.parse(await request('https://api.github.com/repos/' + repository(repo) + path, signal, 6000000))
 
-export async function commits(repo, page, signal) {
-  const items = await api(repo, '/commits?per_page=30&page=' + page, signal)
+export async function commits(repo, page, signal, client) {
+  const items = client ? await client('commits', { page }, signal) :
+    await api(repo, '/commits?per_page=30&page=' + page, signal)
   if (!items.length) throw Error('No more commits on this branch.')
   return items.map(item => ({
     sha: revision(item.sha), title: item.commit.message.split('\n')[0].slice(0, 100), date: item.commit.author?.date?.slice(0, 10)
@@ -73,8 +74,9 @@ export function filesIn(tree, dir) {
   return files
 }
 
-export async function project(repo, sha, dir, signal, progress, cache) {
-  const listing = await api(repo, '/git/trees/' + revision(sha) + '?recursive=1', signal)
+export async function project(repo, sha, dir, signal, progress, cache, client) {
+  const listing = client ? await client('tree', { object: revision(sha) }, signal) :
+    await api(repo, '/git/trees/' + revision(sha) + '?recursive=1', signal)
   const files = filesIn(listing, dir)
   const tree = Object.create(null)
   let completed = 0
@@ -85,8 +87,12 @@ export async function project(repo, sha, dir, signal, progress, cache) {
       const file = queue.shift()
       let contents = cache.get(file.sha)
       if (!contents) {
-        const raw = [repository(repo), sha, dir, file.path].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')
-        contents = await request('https://raw.githubusercontent.com/' + raw, signal, file.size, true)
+        if (client) {
+          contents = await client('blob', { object: file.sha }, signal, file.size)
+        } else {
+          const raw = [repository(repo), sha, dir, file.path].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')
+          contents = await request('https://raw.githubusercontent.com/' + raw, signal, file.size, true)
+        }
         if (contents.length !== file.size) throw Error('A file did not match the selected Git tree. Git LFS is unsupported.')
         cache.set(file.sha, contents)
       }

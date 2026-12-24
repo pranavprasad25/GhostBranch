@@ -2,6 +2,7 @@ import { repository, example, commits, project, directory, route, commitLink } f
 import { journey } from './studio/sources.js'
 import { compare } from './studio/runner.js'
 import { offlineReport } from './studio/report.js'
+import { privateOrigin, privatePicker } from './fullstack/private.js'
 
 const el = id => document.getElementById(id)
 const write = (id, value) => { el(id).textContent = value }
@@ -9,7 +10,7 @@ const value = id => el(id).value.trim()
 const names = ['base', 'head']
 const revisionLinks = new Map()
 const stages = ['left-stage', 'right-stage']
-let repo, page, controller, report
+let repo, page, controller, report, privateClient
 const node = (tag, text = '', cls = '') => {
   const item = document.createElement(tag)
   item.textContent = text
@@ -52,6 +53,7 @@ function clearResults() {
   el('build').hidden = el('results').hidden = true
   for (const id of ['pixels', 'left-shot', 'right-shot']) el(id).removeAttribute('src')
   for (const id of ['evidence', 'steps-list', 'log']) el(id).replaceChildren()
+  for (const id of ['verdict', 'left-sha', 'right-sha', 'caption', ...stages]) write(id, '')
   el('log-panel').open = false
   status('')
 }
@@ -89,8 +91,16 @@ function fill(items, append = false) {
 }
 function reset() {
   clearResults()
+  repo = privateClient = undefined
   revisionLinks.clear()
   el('selected').hidden = true
+  for (const name of names) {
+    el(name).replaceChildren()
+    const link = el(name + '-link')
+    link.removeAttribute('href')
+    link.textContent = ''
+  }
+  write('hint', '')
   for (const id of ['api', 'directory', 'journey', 'port']) el(id).value = ''
   el('command').value = 'auto'
   el('settle').value = '1500'
@@ -108,19 +118,26 @@ el('example').onclick = () => {
   fill(example.commits)
   status('Compare the checkout before and after shipping was added.')
 }
+async function select(name, access, signal) {
+  repo = name
+  privateClient = access
+  page = 1
+  status('Reading the default branch…', 'busy')
+  const items = await commits(repo, page, AbortSignal.any([signal, AbortSignal.timeout(25000)]), privateClient)
+  signal.throwIfAborted()
+  fill(items)
+}
 el('find').onsubmit = event => {
   event.preventDefault()
   operation(async signal => {
     reset()
-    repo = repository(value('repository'))
-    page = 1
-    status('Reading the default branch…', 'busy')
-    fill(await commits(repo, page, AbortSignal.any([signal, AbortSignal.timeout(25000)])))
+    await select(repository(value('repository')), undefined, signal)
   })
 }
 el('older').onclick = () => operation(async signal => {
   status('Loading older commits…', 'busy')
-  const next = await commits(repo, page + 1, AbortSignal.any([signal, AbortSignal.timeout(25000)]))
+  const next = await commits(repo, page + 1, AbortSignal.any([signal, AbortSignal.timeout(25000)]), privateClient)
+  signal.throwIfAborted()
   page++
   fill(next, true)
 })
@@ -176,7 +193,7 @@ el('compare').onclick = () => operation(async signal => {
     }
     status('Running ' + (i ? 'candidate' : 'baseline') + ' · ' + version.name + '. A cold build can take several minutes.', 'busy')
     stage('Reading Git tree')
-    const source = await project(repo, version.commit, options.dir, AbortSignal.any([signal, AbortSignal.timeout(90000)]), stage, cache)
+    const source = await project(repo, version.commit, options.dir, AbortSignal.any([signal, AbortSignal.timeout(90000)]), stage, cache, privateClient)
     runs.push(await execute(source, options, signal, stage, log))
     stage('Complete')
   }
@@ -275,6 +292,10 @@ async function initialize() {
     return
   }
   if (location.search === '?isolate') history.replaceState(null, '', location.pathname)
+  if (location.origin === privateOrigin || document.body.hasAttribute('data-private-studio')) {
+    await privatePicker({ operation, reset, select, cancel: () => controller?.abort() })
+    return
+  }
   status('')
   el('inputs').disabled = false
 }

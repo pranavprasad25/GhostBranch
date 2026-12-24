@@ -10,11 +10,12 @@ GhostBranch replays the same clicks, form entries and checks on two versions of 
 
 ## Try it in your browser
 
-**No installation or GitHub token required.** Choose a starting point based on what you want to compare.
+**No installation required.** Public comparisons work without signing in.
 
 | What you have | Where to start | What you can do |
 | --- | --- | --- |
 | A public Node.js repository | [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) | Build two commits and compare the rendered pages, requests and API responses. |
+| A private Node.js repository | [Private repositories](https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html) | Choose a repository you can read and compare two commits. [Access and privacy](docs/fullstack.md#private-repositories) |
 | Local HTML files or a public static site on GitHub | [Browser Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) | Record a journey, mirror actions and trace a failed text check across up to 12 versions. |
 | Two screenshots | [Image playground](https://pranavprasad25.github.io/GhostBranch/playground.html) | Highlight changed pixels, adjust the tolerance and download a diff. |
 
@@ -23,6 +24,8 @@ GhostBranch replays the same clicks, form entries and checks on two versions of 
 1. Open [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) in desktop Chrome or Edge. Paste a public repository URL and select **Find commits**.
 2. Choose a baseline and a candidate. Under **Build settings**, set the app folder if needed and optionally add a read-only API path.
 3. Review both revisions and their dependencies. Confirm you trust them, then select **Build and compare**. Inspect the results or download an offline report.
+
+For a private project, open **Private repositories** and choose **Sign in with GitHub**. Grant the app read-only access to selected repositories, then choose **Refresh** and pick your project. If the deployment has no GitHub App configured, it offers temporary access with a fine-grained token instead. Only build code you can use in StackBlitz WebContainers.
 
 **Try the record store** loads two example commits. See how adding ₹75 shipping changes the total from ₹800 to ₹875 in both the checkout and the API.
 

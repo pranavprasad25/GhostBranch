@@ -1,6 +1,6 @@
 # Browser studio
 
-[Open Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) to compare static pages without installing anything or creating an account. [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) builds public Node.js apps in your browser. The CLI supports Docker Compose, local servers and full Playwright automation.
+[Open Studio](https://pranavprasad25.github.io/GhostBranch/studio.html) to compare static pages without installing anything or creating an account. [Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) builds public and private Node.js apps in your browser. The CLI supports Docker Compose, local servers and full Playwright automation.
 
 ## Try a real comparison
 

@@ -9,6 +9,39 @@
   </div>
   <section class="setup">
     <fieldset id="inputs" disabled>
+      <div id="access-bar">
+        <a id="private-link" class="bare" href="https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html">{{icon:github}} Private repositories {{icon:right}}</a>
+        <a id="public-link" class="bare" href="https://pranavprasad25.github.io/GhostBranch/fullstack/index.html" hidden>{{icon:prev}} Public repositories</a>
+        <button class="bare" id="sign-out" hidden>Sign out</button>
+      </div>
+      <section id="account" hidden>
+        <div class="line">
+          <h2>Private repositories</h2>
+          <span id="identity"></span>
+        </div>
+        <p class="helper" id="account-note">Checking your GitHub session…</p>
+        <a id="login" class="btn primary" href="/api/github?login=1" hidden>{{icon:github}} Sign in with GitHub</a>
+        <form id="token-access" hidden autocomplete="off">
+          <p class="helper"><a href="https://github.com/settings/personal-access-tokens/new?name=GhostBranch&amp;expires_in=1&amp;contents=read" target="_blank" rel="noopener noreferrer">Create a one-day fine-grained token {{icon:up}}</a> with <strong>Only select repositories</strong> and <strong>Contents · Read-only</strong>. Studio sends it directly to GitHub and keeps it in memory for this tab. Disconnecting clears it here. Revoke it on GitHub to invalidate it.</p>
+          <label for="access-key">Fine-grained token</label>
+          <div class="private-row">
+            <input id="access-key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" maxlength="255" required>
+            <button class="btn primary">Connect to GitHub</button>
+          </div>
+        </form>
+        <div id="connected" hidden>
+          <div class="line">
+            <label for="private-repo">Choose a private repository</label>
+            <a class="bare" id="manage" target="_blank" rel="noopener noreferrer" hidden>Grant repository access {{icon:up}}</a>
+          </div>
+          <div class="private-row">
+            <select id="private-repo"></select>
+            <button class="btn" id="refresh-repos">Refresh</button>
+          </div>
+          <button class="bare" id="more-repos" hidden>Load more repositories {{icon:down}}</button>
+        </div>
+      </section>
+      <div id="public-source">
       <div class="line">
         <label for="repository">{{icon:github}} Public GitHub repository</label>
         <button class="bare" id="example">{{icon:play}} Try the record store</button>
@@ -17,6 +50,7 @@
         <input type="text" id="repository" required placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
         <button class="btn primary">Find commits {{icon:right}}</button>
       </form>
+      </div>
       <div id="selected" hidden>
         <div class="selection">
           <label>Baseline<select id="base"></select></label>
@@ -41,6 +75,7 @@
           <p class="helper">Use a single-page flow without fixtures. The page path above replaces the initial route. Any API check runs after the final step.</p>
         </details>
         <p class="helper">Each version gets a separate WebContainer. GhostBranch installs npm packages, runs the build script if present and starts the app. Packages, builds and pages can access the internet.</p>
+        <p id="private-warning" class="helper" hidden>Only run code you have permission to use in StackBlitz WebContainers. Private source enters the runtime. Build scripts can send data out. Keep secrets out of both commits and review any reports before sharing.</p>
         <label class="tick"><input type="checkbox" id="trust"> I trust both revisions and their dependencies. I’m using test data only.</label>
         <button class="btn primary" id="compare">{{icon:play}} Build and compare</button>
       </div>
@@ -75,7 +110,7 @@
   </section>
   <div class="limits">
     <h2>What runs here?</h2>
-    <p>Public Node.js projects that serve a UI and backend from one port. Use desktop Chrome or Edge. Apps that need private credentials, native binaries, Docker or external databases need a separate environment.</p>
+    <p>Public and private Node.js projects that serve a UI and backend from one port. Use desktop Chrome or Edge. Apps that need runtime secrets, private dependencies, native binaries, Docker or external databases need a separate environment.</p>
     <a class="textlink" href="../studio.html">Compare static HTML or record a journey {{icon:right}}</a>
   </div>
 </div>

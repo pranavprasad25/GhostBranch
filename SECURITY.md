@@ -8,7 +8,9 @@ Security fixes land on `main`. Use the current source for the latest protections
 
 ## Before running a comparison
 
-Full-stack Studio runs user-selected public Node.js apps with WebContainers. Only run reviewed commits and dependencies. Package lifecycle scripts, builds, app code and replayed actions have network access. Keep production services and credentials out of the test. This mode requires no tokens. Treat logs and exported page text, images and API bodies as potentially sensitive. See the [full-stack guide](https://pranavprasad25.github.io/GhostBranch/docs.html#fullstack).
+Full-stack Studio runs Node.js apps with StackBlitz WebContainers. Only run reviewed commits and dependencies. Package lifecycle scripts, builds, app code and replayed actions have network access. Keep production services and credentials out of both revisions. Treat logs and exported page text, images and API bodies as potentially sensitive. See the [full-stack guide](https://pranavprasad25.github.io/GhostBranch/docs.html#fullstack).
+
+Public comparisons require no sign-in. The dedicated private Studio uses a read-only GitHub App when configured. Its Vercel function processes OAuth tokens and private file responses. The browser stores the encrypted session in a Secure, HTTP-only cookie. Sign out when finished. Temporary fine-grained tokens, available before app registration, are sent directly from the tab to GitHub. Use only selected repositories and read-only Contents access, then revoke the token on GitHub. Never provide account passwords, classic tokens or credentials for a private package registry.
 
 Browser Studio executes trusted static pages in isolated frames with scripts enabled and network restrictions. Use only code you have reviewed. Test with synthetic data. A page may still consume resources or repeat sensitive text outside masked controls. GitHub mode contacts GitHub about the selected public repository. See the [Studio guide](https://pranavprasad25.github.io/GhostBranch/docs.html#studio).
 
