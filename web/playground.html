@@ -1,0 +1,62 @@
+<div class="wrap lab">
+  <div class="eyebrow">{{icon:term}} Playground</div>
+  <h1>Try GhostBranch.</h1>
+  <div class="tabs" role="group" aria-label="Playground tools">
+    <a href="#images">{{icon:diff}} Image diff</a>
+    <a href="#command">{{icon:term}} Command builder</a>
+  </div>
+  <section id="images">
+    <h2>Compare two screenshots</h2>
+    <p class="sub">Choose or drop two equal-size images. The comparison runs in this tab using the same pixel settings as the CLI. Your images stay on your device.</p>
+    <div class="inputs">
+      <label class="drop">
+        <span>Baseline <small>Choose image {{icon:up}}</small></span>
+        <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose baseline image">
+        <canvas aria-label="Baseline preview"></canvas><code></code>
+      </label>
+      <label class="drop">
+        <span>Candidate <small>Choose image {{icon:up}}</small></span>
+        <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose candidate image">
+        <canvas aria-label="Candidate preview"></canvas><code></code>
+      </label>
+    </div>
+    <div class="image-options">
+      <span>PNG, JPG or WebP · Up to 12 MB and 8 megapixels each</span>
+      <button type="button" id="reset">Restore demo</button>
+    </div>
+    <div class="result">
+      <div>
+        <h3>Pixel difference</h3>
+        <p id="summary" role="status"></p>
+        <label class="number">Allowed difference <input id="tolerance" type="number" min="0" max="100" step="any" value="0" required> %</label>
+        <p id="check" aria-live="polite"></p>
+        <button type="button" id="download" class="btn primary" disabled>{{icon:download}} Download diff</button>
+      </div>
+      <canvas id="output" aria-label="Changed pixels highlighted in pink"></canvas>
+    </div>
+  </section>
+  <section id="command" hidden>
+    <h2>Build a local command</h2>
+    <p class="sub">Pick a task and set the options. Review the command, then run it in your GhostBranch checkout after <a href="docs.html#start">setup</a>. This page never runs commands.</p>
+    <div class="configure">
+      <div class="fields">
+        <label>Task<select id="task">
+          <option value="compare">Compare two versions</option><option value="record">Record a journey</option>
+          <option value="hunt">Find the breaking commit</option><option value="mirror">Mirror live actions</option>
+          <option value="bench">Benchmark performance</option><option value="import">Import reviewed data</option>
+          <option value="demo">Run the checkout demo</option>
+        </select></label>
+        <div id="settings"></div>
+      </div>
+      <div class="command-result">
+        <div class="terminal">
+          <div class="toolbar">Terminal<button class="copy" data-copy>{{icon:copy}} Copy</button></div>
+          <pre id="command-code" aria-live="polite"></pre>
+        </div>
+        <p id="validation" role="status"></p>
+        <p id="hint"></p>
+        <a id="guide" class="textlink" href="docs.html">Read the guide {{icon:right}}</a>
+      </div>
+    </div>
+  </section>
+</div>

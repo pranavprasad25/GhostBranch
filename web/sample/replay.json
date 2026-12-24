@@ -1,0 +1,133 @@
+{
+  "frames": [
+    {
+      "title": "Open checkout",
+      "pixels": 0,
+      "percent": 0,
+      "changed": false,
+      "images": [
+        "frames/001-baseline.png",
+        "frames/001-candidate.png",
+        "frames/001-diff.png"
+      ],
+      "requests": [
+        "GET / → 200",
+        "GET /sky.png → 200"
+      ],
+      "outcomes": [
+        "passed",
+        "passed"
+      ],
+      "actual": [
+        null,
+        null
+      ]
+    },
+    {
+      "title": "Reveal coupon field",
+      "pixels": 6368,
+      "percent": 3.1967871485943773,
+      "changed": true,
+      "images": [
+        "frames/002-baseline.png",
+        "frames/002-candidate.png",
+        "frames/002-diff.png"
+      ],
+      "requests": [],
+      "outcomes": [
+        "passed",
+        "passed"
+      ],
+      "actual": [
+        null,
+        null
+      ]
+    },
+    {
+      "title": "Enter SAVE20",
+      "pixels": 6368,
+      "percent": 3.1967871485943773,
+      "changed": true,
+      "images": [
+        "frames/003-baseline.png",
+        "frames/003-candidate.png",
+        "frames/003-diff.png"
+      ],
+      "requests": [],
+      "outcomes": [
+        "passed",
+        "passed"
+      ],
+      "actual": [
+        null,
+        null
+      ]
+    },
+    {
+      "title": "Apply coupon",
+      "pixels": 6792,
+      "percent": 3.4096385542168677,
+      "changed": true,
+      "images": [
+        "frames/004-baseline.png",
+        "frames/004-candidate.png",
+        "frames/004-diff.png"
+      ],
+      "requests": [
+        "GET /coupon → 200"
+      ],
+      "outcomes": [
+        "passed",
+        "passed"
+      ],
+      "actual": [
+        null,
+        null
+      ]
+    },
+    {
+      "title": "Verify total",
+      "pixels": 6792,
+      "percent": 3.4096385542168677,
+      "changed": true,
+      "images": [
+        "frames/005-baseline.png",
+        "frames/005-candidate.png",
+        "frames/005-diff.png"
+      ],
+      "requests": [],
+      "outcomes": [
+        "passed",
+        "failed"
+      ],
+      "actual": [
+        "₹800",
+        "₹1,000"
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "sha": "6856446",
+      "title": "Working checkout",
+      "actual": "₹800",
+      "verdict": "pass",
+      "attempts": 2
+    },
+    {
+      "sha": "97e81a1",
+      "title": "Refresh coupon button color",
+      "actual": "₹800",
+      "verdict": "pass",
+      "attempts": 4
+    },
+    {
+      "sha": "9275dd1",
+      "title": "Read a different discount field",
+      "actual": "₹1,000",
+      "verdict": "fail",
+      "attempts": 4
+    }
+  ],
+  "patch": "diff --git a/index.html b/index.html\nindex cbacd52..f1e811c 100644\n--- a/index.html\n+++ b/index.html\n@@ -79,7 +79,7 @@\n     event.preventDefault()\n     const code = document.querySelector('input').value\n     const data = await (await fetch('/coupon?code=' + encodeURIComponent(code))).json()\n-    const total = 1000 * (1 - (data.percent ?? 0) / 100)\n+    const total = 1000 * (1 - (data.discount ?? 0) / 100)\n     document.querySelector('output').textContent = '₹' + total.toLocaleString('en-IN')\n     document.querySelector('#note').textContent = 'Coupon applied'\n   }"
+}

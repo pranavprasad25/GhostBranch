@@ -1,0 +1,59 @@
+{
+  "name": "Checkout · SAVE20",
+  "viewport": {
+    "width": 600,
+    "height": 332
+  },
+  "timeoutMs": 1800,
+  "settleMs": 120,
+  "mask": [],
+  "fixtures": [
+    {
+      "method": "GET",
+      "path": "/coupon?code=SAVE20",
+      "status": 200,
+      "json": {
+        "percent": 20
+      }
+    }
+  ],
+  "steps": [
+    {
+      "title": "Open checkout",
+      "action": "goto",
+      "path": "/"
+    },
+    {
+      "title": "Reveal coupon field",
+      "target": {
+        "role": "button",
+        "name": "+ Add a coupon"
+      },
+      "action": "click"
+    },
+    {
+      "title": "Enter SAVE20",
+      "target": {
+        "label": "Coupon"
+      },
+      "action": "fill",
+      "value": "SAVE20"
+    },
+    {
+      "title": "Apply coupon",
+      "target": {
+        "role": "button",
+        "name": "Apply"
+      },
+      "action": "click"
+    },
+    {
+      "title": "Verify total",
+      "target": {
+        "testId": "total"
+      },
+      "action": "expectText",
+      "value": "₹800"
+    }
+  ]
+}

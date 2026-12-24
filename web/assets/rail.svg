@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 170">
+  <defs>
+    <linearGradient id="track" gradientUnits="userSpaceOnUse" x2="600"><stop stop-color="#bab4ff" stop-opacity="0"/><stop offset=".18" stop-color="#af9cff"/><stop offset=".76" stop-color="#cabaff"/><stop offset="1" stop-color="#d8ceff" stop-opacity="0"/></linearGradient>
+    <g id="node" shape-rendering="crispEdges">
+      <path d="M-6-12H6v3h4v3h3V6h-3v4H6v3H-6v-3h-4V6h-3V-6h3v-3h4Z" fill="#d5caff"/>
+      <path d="M-4-8h8v2h3v2h2v8H7v2H4v2h-8V6h-3V4h-2v-8h2v-2h3Z" fill="#322963"/>
+      <path d="M-3-3h6v6h-6Z" fill="#b9a5ff"/>
+    </g>
+    <g id="pass" shape-rendering="crispEdges">
+      <path d="M-7-16H7v3h5v4h4V9h-4v4H7v3H-7v-3h-5V9h-4V-9h4v-4h5Z" fill="#63f2c1"/>
+      <path d="M-6-12H6v3h4v3h2V6h-2v3H6v3H-6V9h-4V6h-2V-6h2v-3h4Z" fill="#103641"/>
+      <path d="M-8-1h4v3h3v-3h3v-3h3v-3h4v5H6v3H3v3H0v3h-3V5h-2V3h-3Z" fill="#78ffe2"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-width="5" shape-rendering="crispEdges">
+    <path stroke="url(#track)" d="M0 119H600"/>
+    <path stroke="#bcabff" d="M120 119h30v-5h10v-5h5V99h5V74h5V64h5v-5h10v-5h10v-5h46"/>
+    <path stroke="#ff829e" d="M248 49H435v5h10v5h10v5h5v10h5v25h5v10h5v5h10v5h34"/>
+  </g>
+  <use href="#node" x="65" y="119"/><use href="#pass" x="132" y="119"/>
+  <use href="#node" x="236" y="49"/><use href="#node" x="275" y="119"/>
+  <use href="#node" x="403" y="119"/><use href="#node" x="516" y="119"/>
+  <g transform="translate(386 49)" shape-rendering="crispEdges">
+    <path d="M-10-21H10v4h6v6h5v22h-5v6h-6v4h-20v-4h-6v-6h-5v-22h5v-6h6Z" fill="#ff758d"/>
+    <path d="M-8-16H8v4h5v5h3V7h-3v5H8v4H-8v-4h-5V7h-3V-7h3v-5h5Z" fill="#4e1d48"/>
+    <path d="M-9-9h5v4h3v2h2v-2h3v-4h5v5H6v3H4v2h2v3h3v5H4V6H1V4h-2v2h-3v3h-5V4h3V1h2v-2h-2v-3h-3Z" fill="#ff8298"/>
+  </g>
+</svg>

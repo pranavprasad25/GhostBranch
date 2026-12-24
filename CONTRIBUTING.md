@@ -22,6 +22,14 @@ For visual changes, run `npm run demo` and open the printed HTML path. Check bot
 
 Run `npm run check:package` to pack a distribution under `.ghostbranch/release/` and verify a clean installation. On Linux, the engine checks in CI use `GHOSTBRANCH_TEST_ENGINES=firefox,webkit node --test test/deep.test.mjs` with both browser binaries installed. The Compose test runs on trusted main pushes. See the [investigation guide](docs/investigations.md).
 
+## Website
+
+Edit the templates and browser code in `web/`. Run `npm run site:build` to assemble the site in `.ghostbranch/site/`. Serve that directory over HTTP for local previews. The build extracts reference chapters from README, the two Markdown guides and the security policy. When you rename a heading, update `scripts/site/docs.mjs`. The background is drawn by `scripts/site/landscape.mjs`. The self-hosted fonts have licenses in `web/assets/fonts/`.
+
+Run `npm run site:test` after installing Chromium. If the checkout example changes, run `npm run site:capture` to refresh the public demo using a fresh synthetic Git history. Review the resulting screenshots, metadata, flow and exported test before committing. Keep user reports and session files out of `web/`.
+
+The Pages workflow checks pull requests and publishes the tested site from `main`. Only the deployment job receives permission to publish.
+
 ## Trust boundaries
 
 Only compare trusted local apps and code. Worktrees share repository metadata. Build commands run on the host with the user's permissions. Do not point a privileged job at untrusted code. The included workflow tests GhostBranch against synthetic fixtures and uses a read-only GitHub token.

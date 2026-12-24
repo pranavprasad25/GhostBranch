@@ -2,6 +2,8 @@
 
 **Replay one browser journey on two Git revisions. Find the first broken check and verify the commit that introduced it.**
 
+[Website](https://pranavprasad25.github.io/GhostBranch/) · [Play the demo](https://pranavprasad25.github.io/GhostBranch/#demo) · [Compare images](https://pranavprasad25.github.io/GhostBranch/playground.html) · [Build a command](https://pranavprasad25.github.io/GhostBranch/playground.html#command) · [Search the docs](https://pranavprasad25.github.io/GhostBranch/docs.html)
+
 [![Windows and Linux verification](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/ci.yml)
 [![Security checks](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/pranavprasad25/GhostBranch/actions/workflows/security.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-5545b8)](LICENSE)
@@ -161,5 +163,7 @@ The package contains the compiled CLI, examples and report templates. Use `npx g
 ## Development
 
 Run `npm test` for TypeScript compilation, unit tests and browser integration tests. [GitHub Actions](https://github.com/pranavprasad25/GhostBranch/actions) runs the suite on Windows and Linux. See [CONTRIBUTING.md](CONTRIBUTING.md) for the module map and testing guidance.
+
+The website lives in `web/`. Run `npm run site:test` to generate the static site under `.ghostbranch/site/` and test the replay, docs and playground in Chromium. The public playground processes image files in the browser. Git operations and browser automation run locally through the CLI.
 
 [MIT License](LICENSE)

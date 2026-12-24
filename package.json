@@ -6,11 +6,23 @@
   "repository": "github:pranavprasad25/GhostBranch",
   "files": [
     "dist/*.js",
-    "report/shell.html", "report/style.css", "report/view.js", "report/summary.cjs",
-    "examples/checkout.flow.json", "examples/checkout/index.html", "examples/backend.flow.json",
-    "examples/backend/Dockerfile", "examples/backend/compose.yaml", "examples/backend/server.mjs",
-    "docs/checkout.png", "docs/investigation.png", "docs/flows.md", "docs/investigations.md",
-    "ROADMAP.md", "CONTRIBUTING.md", "SECURITY.md"
+    "report/shell.html",
+    "report/style.css",
+    "report/view.js",
+    "report/summary.cjs",
+    "examples/checkout.flow.json",
+    "examples/checkout/index.html",
+    "examples/backend.flow.json",
+    "examples/backend/Dockerfile",
+    "examples/backend/compose.yaml",
+    "examples/backend/server.mjs",
+    "docs/checkout.png",
+    "docs/investigation.png",
+    "docs/flows.md",
+    "docs/investigations.md",
+    "ROADMAP.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
   ],
   "license": "MIT",
   "type": "module",
@@ -21,6 +33,9 @@
     "node": ">=22.14"
   },
   "scripts": {
+    "site:build": "node scripts/site/build.mjs",
+    "site:capture": "npm run build && node scripts/site/capture.mjs",
+    "site:test": "npm run build && npm run site:build && node scripts/site/check.mjs",
     "prepack": "npm run build",
     "check:package": "npm run build && node scripts/check-package.mjs",
     "browsers": "playwright install chromium firefox webkit",
@@ -41,6 +56,7 @@
     "@types/mime-types": "3.0.1",
     "@types/node": "22.20.8",
     "@types/pngjs": "6.0.5",
+    "marked": "18.4.4",
     "typescript": "5.9.3"
   }
 }

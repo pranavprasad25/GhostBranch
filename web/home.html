@@ -1,0 +1,108 @@
+<section class="hero">
+  <div class="world" aria-hidden="true"></div>
+  <div class="wrap intro">
+    <div class="lead">
+      <h1>Find the commit<br>that <em>broke it.</em></h1>
+      <p>Replay one browser journey across two Git revisions. Compare every step and pinpoint the first failure.</p>
+      <div class="actions">
+        <a href="#demo" class="btn primary" id="try">{{icon:play}} Play demo</a>
+        <a href="#install" class="btn">{{icon:term}} Get started</a>
+      </div>
+    </div>
+    <div class="illustration" aria-hidden="true">
+      <img class="track" src="assets/rail.svg" alt="">
+      <img class="spirit" src="assets/ghost.svg" alt="">
+      <i class="star a"></i><i class="star b"></i><i class="star c"></i><i class="star d"></i>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section id="demo" aria-label="Interactive checkout replay">
+    <div class="window">
+      <div class="toolbar">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="filename">{{icon:file}} checkout.flow.json</div>
+        <div class="modes" role="group" aria-label="Comparison view">
+          <button data-mode="split" aria-pressed="true">{{icon:split}} Split</button>
+          <button data-mode="wipe" aria-pressed="false">{{icon:wipe}} Wipe</button>
+          <button data-mode="diff" aria-pressed="false">{{icon:diff}} Diff</button>
+        </div>
+        <button id="expand" class="tool" aria-label="Expand demo" title="Expand demo">{{icon:expand}}{{icon:close}}</button>
+      </div>
+      <div class="panes" id="screens" data-view="split">
+        <div class="panehead">
+          <div>{{icon:branch}}<strong>Baseline</strong><code>{{base}}</code><span id="baseline-status" class="status">Passed</span></div>
+          <div>{{icon:branch}}<strong>Candidate</strong><code>{{head}}</code><span id="candidate-status" class="status bad">Failed</span></div>
+        </div>
+        <div class="frames">
+          <img id="left" width="600" height="332" src="sample/frames/005-baseline.png" alt="Baseline checkout total ₹800">
+          <img id="right" width="600" height="332" src="sample/frames/005-candidate.png" alt="Candidate checkout total ₹1,000">
+          <img id="diff" width="600" height="332" src="sample/frames/005-diff.png" alt="Different pixels highlighted in pink">
+          <div class="wipe">
+            <div class="handle">{{icon:prev}}{{icon:next}}</div>
+            <input id="slider" type="range" min="0" max="100" value="50" aria-label="Reveal baseline">
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="tool" id="prev" aria-label="Previous step">{{icon:prev}}</button>
+        <button class="toggle" id="play" aria-label="Replay steps">{{icon:play}}{{icon:pause}}</button>
+        <button class="tool" id="next" aria-label="Next step">{{icon:next}}</button>
+        <div id="steps" role="group" aria-label="Replay steps"></div>
+        <span id="position">05 / 05</span>
+      </div>
+      <div class="reading" aria-live="polite" aria-atomic="true">
+        <div><strong id="step-title">Verify total</strong><p id="note">The baseline shows ₹800. The candidate still charges ₹1,000.</p></div>
+        <span id="metric"></span>
+      </div>
+    </div>
+  </section>
+  <section id="history" class="block">
+    <div class="eyebrow">{{icon:git}} Commit history</div>
+    <h2>Which change broke checkout?</h2>
+    <p class="sub">A new button color changed the pixels first. Only one commit changed the price. Select a revision to inspect the evidence.</p>
+    <div class="investigation">
+      <div id="commits" role="group" aria-label="Checkout demo commits"></div>
+      <div class="evidence">
+        <div class="evidence-title"><code id="hash"></code><span id="verdict"></span></div>
+        <div class="totals"><div>Expected<strong>₹800</strong></div><div>Actual<strong id="total"></strong></div><div>Runs<strong id="attempts"></strong></div></div>
+        <pre id="patch"></pre>
+        <p id="explain"></p>
+      </div>
+    </div>
+    <div class="links">
+      <a href="sample/checkout.flow.json" download>{{icon:download}} Demo flow</a>
+      <a href="sample/regression.txt" download="regression.mjs">{{icon:download}} Playwright test</a>
+      <a href="docs.html#hunt">How the hunt works {{icon:right}}</a>
+    </div>
+  </section>
+  <section id="features" class="block">
+    <div class="eyebrow">{{icon:branch}} Features</div>
+    <h2>From the first click to a failing test.</h2>
+    <div class="features">{{features}}</div>
+    <div class="actions">
+      <a href="playground.html" class="btn primary">{{icon:diff}} Compare images</a>
+      <a href="playground.html#command" class="btn">{{icon:term}} Build a command</a>
+    </div>
+  </section>
+  <section class="block install" id="install">
+    <div>
+      <div class="eyebrow">{{icon:term}} Get started</div>
+      <h2>Run it locally.</h2>
+      <p class="sub">With Git, Node.js 24 and npm installed, run the checkout demo. Open the printed <code>report.html</code> path to see both versions.</p>
+      <a class="textlink" href="docs.html">Read the docs {{icon:right}}</a>
+    </div>
+    <div class="terminal">
+      <div class="toolbar">Terminal <button class="copy" data-copy>{{icon:copy}} Copy</button></div>
+      <pre><code>git clone https://github.com/pranavprasad25/GhostBranch.git
+cd GhostBranch
+npm ci --ignore-scripts
+npm run browser
+npm run demo</code></pre>
+    </div>
+  </section>
+</div>
+<dialog id="theater" aria-label="Expanded replay"></dialog>
+<template id="passed">{{icon:checkCircle}}</template>
+<template id="failed">{{icon:errorCircle}}</template>
