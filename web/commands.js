@@ -14,6 +14,11 @@ const guides = {
 }
 const value = id => fields.get(id)?.value
 const isOn = id => fields.get(id)?.checked
+const destinations = new Map([
+  ['record', 'docs.html#record'], ['mirror', 'docs.html#mirror'], ['compare', 'docs.html#compare'],
+  ['hunt', 'docs.html#hunt'], ['demo', 'docs.html#start'], ['bench', 'docs.html#bench'],
+  ['import', 'docs.html#imports']
+])
 
 function field(id, title, initial, options) {
   const label = document.createElement('label')
@@ -52,7 +57,7 @@ function configure(mode) {
   fields.clear()
   settings.replaceChildren()
   byId('hint').textContent = guides[job]
-  byId('guide').href = 'docs.html#' + ({ demo: 'start', import: 'imports' }[job] ?? job)
+  byId('guide').href = destinations.get(job) ?? 'docs.html'
   if (job === 'demo') {
     field('example', 'Demo', mode ?? 'replay', { replay: 'Compare checkouts', search: 'Investigate step 5' })
   } else if (job === 'import') {

@@ -106,6 +106,9 @@ try {
   const cmd = () => text('#command-code')
   for (const option of ['record', 'mirror', 'demo', 'bench', 'compare', 'hunt']) {
     await page.selectOption('#task', option)
+    const chapter = option === 'demo' ? 'start' : option
+    assert.ok(chapters.includes('#' + chapter))
+    assert.equal(await page.getAttribute('#guide', 'href'), 'docs.html#' + chapter)
     assert.ok((await cmd()).startsWith('node dist/cli.js ' + (option === 'bench' ? 'compare' : option)))
   }
   await page.fill('#ollama', 'qwen2.5:3b')
@@ -119,6 +122,7 @@ try {
   await page.fill('#a', 'https://example.org')
   assert.equal(await page.isDisabled('[data-copy]'), true)
   await page.selectOption('#task', 'import')
+  assert.equal(await page.getAttribute('#guide', 'href'), 'docs.html#imports')
   assert.equal(await page.isDisabled('[data-copy]'), true)
   await page.check('#consent')
   assert.match(await cmd(), /--consent/)
