@@ -1,0 +1,13 @@
+* { box-sizing: border-box }
+body { margin: 0; font: 19px/1.45 system-ui; background: #11111f; color: #eeeafc }
+main { margin: auto; padding: 36px 8%; max-width: 840px }
+header, section, footer { display: flex; align-items: center; justify-content: space-between }
+header, footer { font-size: 22px; font-weight: bold }
+header span, small { color: #c6b0ff; font: 16px monospace; letter-spacing: .08em }
+article { padding: 35px 0; display: flex; align-items: center; gap: 38px }
+.cover { width: 154px; height: 154px; padding: 15px; background: radial-gradient(circle at 34% 46%, #ffd0ab 0 20%,transparent 21%), linear-gradient(148deg, transparent 62%,#211a42 62%), linear-gradient(#4b308e,#fe926c); font: bold 14px monospace; letter-spacing: .08em }
+h1 { margin: 0 0 6px; font-size: 37px }
+section { padding-block: 7px }
+.promo { color: #7ae0af }
+footer { margin-top: 21px; padding-top: 20px; border-top: 1px solid #41415d }
+output { font-size: 38px }

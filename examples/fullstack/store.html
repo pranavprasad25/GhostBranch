@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Side B Records</title>
+  <link rel="icon" href="data:,">
+  <style>/* store */</style>
+</head>
+<body>
+  <main>
+    <header><b>◉ Side B Records</b> <span>Checkout</span></header>
+    <article>
+      <div class="cover" aria-hidden="true">SOLAR / DRIFT</div>
+      <div><small>LP / 01</small><h1>Solar Drift</h1>Limited edition vinyl</div>
+    </article>
+    <section><span>Record</span><b id="price"></b></section>
+    <section class="promo"><span>Coupon · SAVE20</span><b id="discount"></b></section>
+    <footer>Total <output id="total">Loading…</output></footer>
+  </main>
+  <script>
+    async function checkout() {
+      const cart = await (await fetch('/api/cart')).json()
+      for (const field of Object.keys(cart)) {
+        document.getElementById(field).textContent = '₹' + cart[field].toLocaleString('en-IN')
+      }
+    }
+    checkout()
+  </script>
+</body></html>
