@@ -2,8 +2,9 @@
 // build never contains it. All private data endpoints use same-origin POST.
 import { randomBytes, createHash, createCipheriv, createDecipheriv } from 'node:crypto'
 
-const oauthCookie = '__Host-gb-login'
-const sessionCookie = '__Host-gb-session'
+// Public cookie names also bind each encrypted value to its intended use.
+const loginCookieName = '__Host-gb-login'
+const sessionCookieName = '__Host-gb-session'
 const github = 'https://api.github.com'
 const authURL = 'https://github.com/login/oauth/'
 const nonce = () => randomBytes(32).toString('base64url')
@@ -18,7 +19,7 @@ function cookie(name, data, seconds, key) {
     const body = JSON.stringify({ ...data, until: Date.now() + seconds * 1000 })
     value = Buffer.concat([iv, enc.update(body), enc.final(), enc.getAuthTag()]).toString('base64url')
   }
-  const site = name === oauthCookie ? 'Lax' : 'Strict'
+  const site = name === loginCookieName ? 'Lax' : 'Strict'
   return name + '=' + value + '; HttpOnly; Secure; Path=/; SameSite=' + site + '; Max-Age=' + seconds
 }
 
@@ -48,12 +49,25 @@ function sha(value) {
 // Accept only known operations, numeric repository IDs and pinned Git object
 // IDs. Never accept a URL, arbitrary headers or a raw path from the caller.
 export function endpoint({ action, id, page, object }) {
-  if (action === 'repos') return '/user/repos?visibility=private&sort=updated&per_page=100&page=' + number(page)
-  const root = '/repositories/' + number(id)
-  if (action === 'commits') return root + '/commits?per_page=30&page=' + number(page)
-  if (action === 'tree') return root + '/git/trees/' + sha(object) + '?recursive=1'
-  if (action === 'blob') return root + '/git/blobs/' + sha(object)
-  fail(400)
+  const url = new URL(github)
+  if (action === 'repos') {
+    url.pathname = '/user/repos'
+    url.search = 'visibility=private&sort=updated&per_page=100'
+    url.searchParams.set('page', number(page))
+  } else {
+    const root = '/repositories/' + number(id)
+    if (action === 'commits') {
+      url.pathname = root + '/commits'
+      url.searchParams.set('per_page', '30')
+      url.searchParams.set('page', number(page))
+    } else if (action === 'tree') {
+      url.pathname = root + '/git/trees/' + encodeURIComponent(sha(object))
+      url.searchParams.set('recursive', '1')
+    } else if (action === 'blob') {
+      url.pathname = root + '/git/blobs/' + encodeURIComponent(sha(object))
+    } else fail(400)
+  }
+  return url
 }
 
 async function consume(response, limit) {
@@ -79,12 +93,13 @@ export function createHandler(env, send = fetch) {
   async function call(url, options) {
     return send(url, { redirect: 'error', signal: AbortSignal.timeout(20000), ...options })
   }
-  async function read(path, token, raw = false) {
+  async function read(url, token, raw = false) {
+    if (url.origin !== github || url.username || url.password) fail(400)
     const headers = {
       Authorization: 'Bearer ' + token, 'User-Agent': 'GhostBranch-Studio',
       Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'
     }
-    const body = await consume(await call(github + path, { headers }), raw ? 4000000 : 6000000)
+    const body = await consume(await call(url.href, { headers }), raw ? 4000000 : 6000000)
     return raw ? body : JSON.parse(body.toString())
   }
   return async (req, res) => {
@@ -104,15 +119,15 @@ export function createHandler(env, send = fetch) {
       if (req.method === 'GET' && configured) {
         if (url.searchParams.get('login') === '1') {
           const state = nonce(), verifier = nonce()
-          res.setHeader('Set-Cookie', cookie(oauthCookie, { state, verifier }, 600, key))
+          res.setHeader('Set-Cookie', cookie(loginCookieName, { state, verifier }, 600, key))
           const query = new URLSearchParams({ client_id: id, redirect_uri: callback, state,
             code_challenge: createHash('sha256').update(verifier).digest('base64url'),
             code_challenge_method: 'S256', allow_signup: 'false' })
           return redirect(authURL + 'authorize?' + query)
         }
-        const login = readCookie(req.headers.cookie, oauthCookie, key)
+        const login = readCookie(req.headers.cookie, loginCookieName, key)
         const code = url.searchParams.get('code')
-        const expired = cookie(oauthCookie, {}, 0, key)
+        const expired = cookie(loginCookieName, {}, 0, key)
         res.setHeader('Set-Cookie', expired)
         if (!login || login.state !== url.searchParams.get('state') || !code || code.length > 512) {
           return redirect(home + '#auth-error')
@@ -124,9 +139,9 @@ export function createHandler(env, send = fetch) {
         })
         const { access_token: token, expires_in: ttl } = JSON.parse((await consume(exchange, 20000)).toString())
         if (typeof token !== 'string' || !token.startsWith('ghu_')) return redirect(home + '#auth-error')
-        const user = await read('/user', token)
+        const user = await read(new URL('/user', github), token)
         const seconds = Number.isSafeInteger(ttl) ? Math.min(ttl, 3600) : 3600
-        res.setHeader('Set-Cookie', [expired, cookie(sessionCookie, { token, login: user.login }, seconds, key)])
+        res.setHeader('Set-Cookie', [expired, cookie(sessionCookieName, { token, login: user.login }, seconds, key)])
         return redirect(home)
       }
 
@@ -134,12 +149,12 @@ export function createHandler(env, send = fetch) {
       if (req.headers.origin !== origin || req.headers['content-type']?.split(';')[0] !== 'application/json') fail(403)
       if (!req.body || typeof req.body !== 'object' || JSON.stringify(req.body).length > 1024) fail(400)
       const { action } = req.body
-      const session = configured && readCookie(req.headers.cookie, sessionCookie, key)
+      const session = configured && readCookie(req.headers.cookie, sessionCookieName, key)
       if (action === 'session') return json(200, {
         configured, login: session?.login || null, slug: configured ? slug : null, expiresAt: session?.until ?? null
       })
       if (action === 'logout') {
-        res.setHeader('Set-Cookie', cookie(sessionCookie, {}, 0, key))
+        res.setHeader('Set-Cookie', cookie(sessionCookieName, {}, 0, key))
         if (session) {
           const result = await call(github + '/applications/' + encodeURIComponent(id) + '/token', {
             method: 'DELETE', headers: { 'User-Agent': 'GhostBranch-Studio', 'Content-Type': 'application/json',
@@ -166,7 +181,7 @@ export function createHandler(env, send = fetch) {
     } catch (error) {
       if (req.method === 'GET' && configured && req.headers.host === new URL(origin).host) return redirect(home + '#auth-error')
       const status = [400,401,403,404,405,409,413,429].includes(error.status) ? error.status : 502
-      if (status === 401) res.setHeader('Set-Cookie', cookie(sessionCookie, {}, 0, key))
+      if (status === 401) res.setHeader('Set-Cookie', cookie(sessionCookieName, {}, 0, key))
       return json(status, { error: 'GitHub request unavailable' })
     }
   }
