@@ -34,6 +34,6 @@ vercel deploy --prod
 
 Repeat the build, staging and private deployment after website or function changes. GitHub Pages publishes the public site separately. Keep local credentials, test artifacts, environment files and checkout history out of the deployment.
 
-Open the production URL in a fresh browser profile. Verify **Sign in with GitHub** appears, sign in and grant access only to a disposable test repository. Refresh, choose two revisions, confirm the expected difference and sign out. Reload to confirm the session has ended. A missing app configuration shows the temporary access form. Browser tests use synthetic GitHub responses so they never require production credentials.
+Open the production URL in a fresh browser profile. Verify **Sign in with GitHub** appears, sign in and grant access only to a disposable test repository. Refresh, choose two revisions, confirm the expected difference and sign out. Reload to confirm the session has ended. An incomplete app configuration disables private access. Browser tests use synthetic GitHub responses so they never require production credentials.
 
 Avoid recording cookies, callback query strings, repository data or response bodies in diagnostics. Restrict access to production logs. If credentials are exposed, rotate the client secret and session key, redeploy and revoke the affected GitHub authorizations.

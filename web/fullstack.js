@@ -10,6 +10,7 @@ const value = id => el(id).value.trim()
 const names = ['base', 'head']
 const revisionLinks = new Map()
 const stages = ['left-stage', 'right-stage']
+const sessionEnded = new DOMException('Session ended', 'AbortError')
 let repo, page, controller, report, privateClient
 const node = (tag, text = '', cls = '') => {
   const item = document.createElement(tag)
@@ -31,6 +32,8 @@ async function operation(fn, building = false) {
   try {
     await fn(controller.signal)
   } catch (error) {
+    // Session cleanup already cleared the report, log and status.
+    if (controller.signal.reason === sessionEnded) return
     const stopped = controller.signal.aborted
     controller.abort()
     if (stopped) status('Stopped. No comparison was saved.')
@@ -293,7 +296,7 @@ async function initialize() {
   }
   if (location.search === '?isolate') history.replaceState(null, '', location.pathname)
   if (location.origin === privateOrigin || document.body.hasAttribute('data-private-studio')) {
-    await privatePicker({ operation, reset, select, cancel: () => controller?.abort() })
+    await privatePicker({ operation, reset, select, cancel: () => controller?.abort(sessionEnded) })
     return
   }
   status('')

@@ -1,13 +1,13 @@
 .workspace{max-width:1080px}
 #access-bar,.private-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #access-bar{justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:16px}
-#access-bar a,#manage,#more-repos,#token-access a{color:var(--accent)}
+#access-bar a,#manage,#more-repos{color:var(--accent)}
 #account h2{font-size:clamp(23px,3vw,31px)}
 #identity{color:var(--green);overflow-wrap:anywhere}
 #login{width:fit-content}
 #connected{margin-top:22px}
 .private-row{margin:10px 0 12px}
-.private-row select,.private-row input{flex:1 1 260px}
+.private-row select{flex:1 1 260px}
 #account .helper,#private-warning{font-size:14px;color:var(--soft)}
 #private-warning{padding:12px 16px;border-left:2px solid var(--accent);background:#b6a2ff0b}
 .setup{margin-top:34px;border:1px solid #45445e;border-radius:15px;padding:28px;background:linear-gradient(132deg,#1b1a30,#10101c 60%)}

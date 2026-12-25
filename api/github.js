@@ -135,7 +135,9 @@ export function createHandler(env, send = fetch) {
       if (!req.body || typeof req.body !== 'object' || JSON.stringify(req.body).length > 1024) fail(400)
       const { action } = req.body
       const session = configured && readCookie(req.headers.cookie, sessionCookie, key)
-      if (action === 'session') return json(200, { configured, login: session?.login || null, slug: configured ? slug : null })
+      if (action === 'session') return json(200, {
+        configured, login: session?.login || null, slug: configured ? slug : null, expiresAt: session?.until ?? null
+      })
       if (action === 'logout') {
         res.setHeader('Set-Cookie', cookie(sessionCookie, {}, 0, key))
         if (session) {

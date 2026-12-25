@@ -6,6 +6,7 @@ import { PNG } from 'pngjs'
 import { checkStudio } from './studio-check.mjs'
 import { checkStack } from './stack-check.mjs'
 import { checkPrivate } from './private-check.mjs'
+import { checkSessions } from './private-session-check.mjs'
 
 const local = !process.env.GHOSTBRANCH_SITE_URL && await serve('.ghostbranch/site')
 const base = local ? local.origin + '/' : process.env.GHOSTBRANCH_SITE_URL
@@ -134,7 +135,7 @@ try {
   await checkStack(page, base)
   if (local) {
     await checkPrivate(browser, base)
-    await checkPrivate(browser, base, false, false)
+    await checkSessions(browser, base)
   }
   assert.deepEqual(issues, [])
   assert.deepEqual(violations, [])

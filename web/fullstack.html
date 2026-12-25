@@ -19,16 +19,8 @@
           <h2>Private repositories</h2>
           <span id="identity"></span>
         </div>
-        <p class="helper" id="account-note">Checking your GitHub session…</p>
+        <p class="helper" id="account-note" role="status">Checking your GitHub session…</p>
         <a id="login" class="btn primary" href="/api/github?login=1" hidden>{{icon:github}} Sign in with GitHub</a>
-        <form id="token-access" hidden autocomplete="off">
-          <p class="helper"><a href="https://github.com/settings/personal-access-tokens/new?name=GhostBranch&amp;expires_in=1&amp;contents=read" target="_blank" rel="noopener noreferrer">Create a one-day fine-grained token {{icon:up}}</a> with <strong>Only select repositories</strong> and <strong>Contents · Read-only</strong>. Studio sends it directly to GitHub and keeps it in memory for this tab. Disconnecting clears it here. Revoke it on GitHub to invalidate it.</p>
-          <label for="access-key">Fine-grained token</label>
-          <div class="private-row">
-            <input id="access-key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" maxlength="255" required>
-            <button class="btn primary">Connect to GitHub</button>
-          </div>
-        </form>
         <div id="connected" hidden>
           <div class="line">
             <label for="private-repo">Choose a private repository</label>

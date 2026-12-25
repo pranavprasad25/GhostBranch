@@ -64,6 +64,7 @@ test('GitHub App authorization binds state, callback and PKCE, filters reads and
   const invalid = await invoke(handler, null, login, cb + 'wrong')
   assert.ok(invalid.headers.Location.endsWith('#auth-error'))
   assert.equal(calls.length, 0)
+  const beforeSignIn = Date.now()
   const signed = await invoke(handler, null, login, cb)
   assert.equal(signed.status, 303)
   const cookie = signed.headers['Set-Cookie'][1]
@@ -74,7 +75,9 @@ test('GitHub App authorization binds state, callback and PKCE, filters reads and
     assert.equal(result.status, 200)
     return size === undefined ? JSON.parse(result.data) : result.data
   }
-  assert.deepEqual(await read('session'), {configured:true,login:'ghost',slug:'demo'})
+  const { expiresAt, ...identity } = await read('session')
+  assert.deepEqual(identity, {configured:true,login:'ghost',slug:'demo'})
+  assert.ok(expiresAt >= beforeSignIn + 3600000 && expiresAt <= Date.now() + 3600000)
   assert.deepEqual(await read('repos',{page:1}), [{id:1,full_name:'ghost/demo'}])
   const signal = AbortSignal.timeout(5000)
   const items = await commits('ghost/demo',1,signal,read)
@@ -86,14 +89,48 @@ test('GitHub App authorization binds state, callback and PKCE, filters reads and
   const damaged = session.replace(/=./, prefix => prefix === '=A' ? '=B' : '=A')
   assert.equal((await invoke(handler,{action:'repos',page:1},damaged)).status,401)
   assert.equal((await invoke(handler,{action:'repos',page:1},session,'','https://example.com')).status,403)
+  const offline = createHandler(env, async () => { throw Error('GitHub unavailable') })
+  const failure = await invoke(offline, { action: 'logout' }, session)
+  assert.equal(failure.status, 502)
+  assert.match(failure.headers['Set-Cookie'], /Max-Age=0/)
   const logout = await invoke(handler,{action:'logout'},session)
+  assert.equal(logout.status, 200)
   assert.match(logout.headers['Set-Cookie'],/Max-Age=0/)
   assert.equal(calls.at(-1),'https://api.github.com/applications/client/token')
 })
 
+test('Reloading preserves the original session deadline and expired cookies cannot read private data', async t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const calls = []
+  const handler = createHandler(env, async url => {
+    calls.push(url)
+    if (url === 'https://github.com/login/oauth/access_token') return Response.json({ access_token: token, expires_in: 60 })
+    if (url === 'https://api.github.com/user') return Response.json({ login: 'ghost' })
+    return new Response(null, { status: 401 })
+  })
+  const start = await invoke(handler, null, '', '?login=1')
+  const state = new URL(start.headers.Location).searchParams.get('state')
+  const signed = await invoke(handler, null, start.headers['Set-Cookie'].split(';')[0], '?code=demo&state=' + state)
+  const cookie = signed.headers['Set-Cookie'][1].split(';')[0]
+  const session = async () => JSON.parse((await invoke(handler, { action: 'session' }, cookie)).data)
+  const expiresAt = now + 60000
+  assert.equal((await session()).expiresAt, expiresAt)
+  now = expiresAt - 1
+  assert.equal((await session()).expiresAt, expiresAt)
+  now = expiresAt
+  assert.deepEqual(await session(), { configured: true, login: null, slug: 'demo', expiresAt: null })
+  const blocked = await invoke(handler, { action: 'repos', page: 1 }, cookie)
+  assert.equal(blocked.status, 401)
+  assert.match(blocked.headers['Set-Cookie'], /Max-Age=0/)
+  assert.equal(calls.length, 2)
+})
+
 test('No missing credentials, unrecognized operations, cross-origin or arbitrary path access', async () => {
   const handler = createHandler({GB_ORIGIN:origin}, () => assert.fail('Unexpected GitHub request'))
-  assert.equal((await invoke(handler,{action:'session'})).status,200)
+  const session = await invoke(handler, { action: 'session' })
+  assert.equal(session.status, 200)
+  assert.deepEqual(JSON.parse(session.data), { configured: false, login: null, slug: null, expiresAt: null })
   assert.equal((await invoke(handler,{action:'blob',id:1,object})).status,401)
   for (const args of [{action:'other',id:1},{action:'repos',page:-1},{action:'commits',id:'../owner',page:1},
     {action:'tree',id:42,object:'main'}, {action:'blob',id:1,object:'https://example.org'}]) {

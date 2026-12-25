@@ -25,7 +25,7 @@ GhostBranch replays the same clicks, form entries and checks on two versions of 
 2. Choose a baseline and a candidate. Under **Build settings**, set the app folder if needed and optionally add a read-only API path.
 3. Review both revisions and their dependencies. Confirm you trust them, then select **Build and compare**. Inspect the results or download an offline report.
 
-For a private project, open **Private repositories** and choose **Sign in with GitHub**. Grant the app read-only access to selected repositories, then choose **Refresh** and pick your project. If the deployment has no GitHub App configured, it offers temporary access with a fine-grained token instead. Only build code you can use in StackBlitz WebContainers.
+For a private project, [sign in with GitHub](https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html). Choose **Grant repository access** and allow [GhostBranch Studio](https://github.com/apps/ghostbranch-studio) to read the repositories you select. Return to Studio, choose **Refresh** and pick your project. Only build code you can use in StackBlitz WebContainers.
 
 **Try the record store** loads two example commits. See how adding ₹75 shipping changes the total from ₹800 to ₹875 in both the checkout and the API.
 

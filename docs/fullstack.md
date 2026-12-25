@@ -4,14 +4,13 @@
 
 ## Private repositories
 
-Open [Private repositories](https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html) in desktop Chrome or Edge. This version of Studio runs on a separate Vercel origin. Choose an account or connect as described below, pick a repository, then select two commits on its default branch. Review the app folder, both commits and all dependencies before building.
+1. Open [Private repositories](https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html) in desktop Chrome or Edge. Choose **Sign in with GitHub** and authorize [GhostBranch Studio](https://github.com/apps/ghostbranch-studio).
+2. If the project is missing, choose **Grant repository access**. Install the app on selected repositories, then return to Studio and choose **Refresh**. The app requests read-only repository contents and metadata. Organizations may require administrator approval.
+3. Pick your repository and two commits from its default branch. Review the app folder, both commits and their dependencies before you choose **Build and compare**.
 
-- **GitHub sign-in** appears once the GitHub App is configured. Authorize the app, then use **Grant repository access** to install it on selected repositories if needed. Choose **Refresh** after granting access. Organizations may require administrator approval. The app requests read-only repository contents and metadata.
-- **Temporary access** is available while the GitHub App is unconfigured. Create a short-lived fine-grained token on GitHub with **Only select repositories** and **Contents → Read-only**. Avoid classic tokens, write permissions and broad account access. Enter it only on the private Studio origin above. The browser sends this token directly to GitHub. Disconnect or close the tab to clear it locally. [Revoke it on GitHub](https://github.com/settings/personal-access-tokens) to invalidate it.
+The Vercel function handles the token exchange and relays repository data. Studio uses an encrypted HTTP-only cookie for up to one hour. Reloading preserves the original expiry time. **Sign out** clears the private view across open Studio tabs in the same browser profile and requests token revocation. You can also manage installations in [GitHub settings](https://github.com/settings/installations).
 
-With GitHub sign-in, the Vercel function handles the token exchange and relays repository data. Studio uses an encrypted HTTP-only cookie for up to one hour. **Sign out** clears the session and requests token revocation. You can also manage installations in [GitHub settings](https://github.com/settings/installations).
-
-Both modes read files from the selected Git commits. The browser passes project files to StackBlitz WebContainers. The runtime receives no GitHub credentials from Studio. Repository files can still contain secrets, and build or app code can make external requests. Only run approved projects with synthetic data. Logs, reports and screenshots may include private information.
+The browser passes project files to StackBlitz WebContainers. The runtime receives no GitHub credentials from Studio. Repository files can still contain secrets, and build or app code can make external requests. Only run approved projects with synthetic data. Logs, reports and screenshots may include private information.
 
 Maintainers can follow the [private Studio deployment guide](../docs/private-studio.md) to configure their own GitHub App.
 
