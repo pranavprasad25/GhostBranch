@@ -2,18 +2,23 @@
   <div class="world" aria-hidden="true"></div>
   <div class="wrap intro">
     <div class="lead">
+      <a class="release" href="{{repo}}"><span>Open source</span> v{{version}} {{icon:up}}</a>
       <h1>Find the commit<br>that <em>broke it.</em></h1>
-      <p>Replay a journey across Git revisions and find the first failure. Try it in your browser without installing anything.</p>
+      <p>Replay a browser journey across Git revisions. Compare every step and trace the first failure back to the code.</p>
       <div class="actions">
         <a href="studio.html" class="btn primary">Open Studio {{icon:right}}</a>
         <a href="#demo" class="btn" id="try">{{icon:play}} Play demo</a>
       </div>
-      <a href="fullstack/index.html" class="textlink">{{icon:branch}} Build and compare a full-stack app {{icon:right}}</a>
     </div>
-    <div class="illustration" aria-hidden="true">
-      <img class="track" src="assets/rail.svg" alt="">
-      <img class="spirit" src="assets/ghost.svg" alt="">
+    <div class="illustration">
+      <img class="spirit" src="assets/ghost.svg" width="216" height="200" alt="">
       <i class="star a"></i><i class="star b"></i><i class="star c"></i><i class="star d"></i>
+      <div class="track" role="group" aria-label="Inspect a demo commit">
+        <img src="assets/rail.svg" width="600" height="170" alt="">
+        <a href="#history" aria-label="Inspect baseline {{base}}"><span>{{base}} · Baseline</span></a>
+        <a href="#history" aria-label="Inspect last passing commit {{middle}}"><span>{{middle}} · Passed</span></a>
+        <a href="#history" aria-label="Inspect first failing commit {{head}}"><span>{{head}} · Failed</span></a>
+      </div>
     </div>
   </div>
 </section>
@@ -33,8 +38,8 @@
       </div>
       <div class="panes" id="screens" data-view="split">
         <div class="panehead">
-          <div>{{icon:branch}}<strong>Baseline</strong><code>{{base}}</code><span id="baseline-status" class="status">Passed</span></div>
-          <div>{{icon:branch}}<strong>Candidate</strong><code>{{head}}</code><span id="candidate-status" class="status bad">Failed</span></div>
+          <div>{{icon:branch}}<strong>Baseline</strong><code>{{base}}</code><span class="status">{{icon:checkCircle}}<span id="baseline-status">Passed</span></span></div>
+          <div>{{icon:branch}}<strong>Candidate</strong><code>{{head}}</code><span class="status bad">{{icon:checkCircle}}{{icon:errorCircle}}<span id="candidate-status">Failed</span></span></div>
         </div>
         <div class="frames">
           <img id="left" width="600" height="332" src="sample/frames/005-baseline.png" alt="Baseline checkout total ₹800">
@@ -52,20 +57,22 @@
         <button class="tool" id="next" aria-label="Next step">{{icon:next}}</button>
         <div id="steps" role="group" aria-label="Replay steps"></div>
         <span id="position">05 / 05</span>
+        <button id="speed" title="Change playback speed" aria-label="Playback speed, 1×">1×</button>
       </div>
       <div class="reading" aria-live="polite" aria-atomic="true">
         <div><strong id="step-title">Verify total</strong><p id="note">The baseline shows ₹800. The candidate still charges ₹1,000.</p></div>
         <span id="metric"></span>
+        <a class="trace" href="#history">Trace failure {{icon:arrowDown}}</a>
       </div>
     </div>
   </section>
   <section id="history" class="block">
     <div class="eyebrow">{{icon:git}} Commit history</div>
-    <h2>Which change broke checkout?</h2>
-    <p class="sub">A new button color changed the pixels first. Only one commit changed the price. Select a revision to inspect the evidence.</p>
+    <h2>Which commit broke checkout?</h2>
+    <p class="sub">The Apply button changed color in one commit. The coupon stopped working in the next. Select a commit to see what changed.</p>
     <div class="investigation">
       <div id="commits" role="group" aria-label="Checkout demo commits"></div>
-      <div class="evidence">
+      <div class="evidence" aria-live="polite">
         <div class="evidence-title"><code id="hash"></code><span id="verdict"></span></div>
         <div class="totals"><div>Expected<strong>₹800</strong></div><div>Actual<strong id="total"></strong></div><div>Runs<strong id="attempts"></strong></div></div>
         <pre id="patch"></pre>
@@ -80,20 +87,22 @@
   </section>
   <section id="features" class="block">
     <div class="eyebrow">{{icon:branch}} Features</div>
-    <h2>From the first click to a failing test.</h2>
-    <div class="features">{{features}}</div>
-    <div class="actions">
-      <a href="#install" class="btn">{{icon:term}} Install CLI</a>
-      <a href="playground.html" class="btn primary">{{icon:diff}} Compare images</a>
-      <a href="playground.html#command" class="btn">{{icon:term}} Build a command</a>
+    <h2>What do you want to compare?</h2>
+    <div class="tools">
+      <a href="studio.html">{{icon:monitor}}<h3>Static pages</h3><p>Load local HTML or a public GitHub site. Record actions and replay them on both versions.</p><span>Browser Studio {{icon:right}}</span></a>
+      <a href="fullstack/index.html">{{icon:layers}}<h3>Full-stack apps</h3><p>Build two commits of a public or private Node.js app. Compare pages, requests and API responses.</p><span>Full-stack Studio {{icon:right}}</span></a>
+      <a href="playground.html">{{icon:image}}<h3>Screenshots</h3><p>Drop in two images, set a tolerance and download the highlighted pixels. Your files stay in this tab.</p><span>Image playground {{icon:right}}</span></a>
     </div>
+    <h3 class="cli-title">More with the CLI</h3>
+    <div class="features">{{features}}</div>
+
   </section>
   <section class="block install" id="install">
     <div>
       <div class="eyebrow">{{icon:term}} Get started</div>
       <h2>Run it locally.</h2>
       <p class="sub">With Git, Node.js 24 and npm installed, run the checkout demo. Open the printed <code>report.html</code> path to see both versions.</p>
-      <a class="textlink" href="docs.html">Read the docs {{icon:right}}</a>
+      <div class="links"><a href="playground.html#command">{{icon:term}} Build a command</a><a href="docs.html#start">Quick start {{icon:right}}</a></div>
     </div>
     <div class="terminal">
       <div class="toolbar">Terminal <button class="copy" data-copy>{{icon:copy}} Copy</button></div>

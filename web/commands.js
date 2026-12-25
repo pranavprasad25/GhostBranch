@@ -35,7 +35,7 @@ function field(id, title, initial, options) {
     el.autocomplete = 'off'
     el.maxLength = 200
   }
-  el.id = id
+  el.id = id === 'tolerance' ? 'command-tolerance' : id
   fields.set(id, el)
   if (typeof initial !== 'boolean') el.value = initial
   label.append(el)

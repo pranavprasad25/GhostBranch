@@ -1,3 +1,4 @@
+import { inspector } from './inspector.js'
 import pixelmatch from './pixelmatch.js'
 import './commands.js'
 
@@ -24,6 +25,9 @@ const sides = [...document.querySelectorAll('.drop')].map(label => ({
   label, canvas: label.querySelector('canvas'), input: label.querySelector('input'),
   status: label.querySelector('code'), revision: 0
 }))
+const inspect = inspector(() => [...sides.map(side => side.canvas), canvas])
+$('inspect').onclick = () => inspect('wipe')
+$('magnify').onclick = () => inspect('diff')
 let percentage
 function verdict() {
   const threshold = tolerance.valueAsNumber
@@ -39,7 +43,9 @@ function verdict() {
 function compare() {
   const [a, b] = sides.map(s => s.pixels)
   const summary = $('summary')
-  download.disabled = true
+  $('inspect').disabled = download.disabled = true
+  $('swap-images').disabled = !a || !b
+  $('magnify').hidden = true
   canvas.hidden = true
   percentage = undefined
   verdict()
@@ -63,7 +69,8 @@ function compare() {
   const pct = count && percentage < .005 ? '<0.01' : percentage.toFixed(2)
   summary.textContent = count.toLocaleString() + ' changed pixels · ' + pct + '%'
   canvas.hidden = false
-  download.disabled = false
+  $('inspect').disabled = download.disabled = false
+  $('magnify').hidden = false
   verdict()
 }
 
@@ -108,8 +115,23 @@ for (const side of sides) {
   side.label.ondrop = e => {
     e.preventDefault()
     side.label.classList.remove('over')
-    if (e.dataTransfer.files[0]) setImage(side, e.dataTransfer.files[0])
+    const files = e.dataTransfer.files
+    if (files.length === 2) sides.forEach((target, i) => setImage(target, files[i]))
+    else if (files[0]) setImage(side, files[0])
   }
+}
+$('swap-images').onclick = () => {
+  const [a, b] = sides
+  const previous = sides.map(side => ({ pixels: side.pixels, name: side.status.textContent }))
+  for (const [i, side] of [b, a].entries()) {
+    const { pixels, name } = previous[i]
+    side.canvas.width = pixels.width
+    side.canvas.height = pixels.height
+    side.canvas.getContext('2d').putImageData(pixels, 0, 0)
+    side.status.textContent = name
+    side.pixels = pixels
+  }
+  compare()
 }
 tolerance.oninput = verdict
 download.onclick = () => canvas.toBlob(blob => {

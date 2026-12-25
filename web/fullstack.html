@@ -1,11 +1,10 @@
 <div class="wrap workspace">
   <div class="studio-title">
     <div>
-      <div class="eyebrow">{{icon:branch}} Full-stack studio</div>
-      <h1>Build both commits.</h1>
-      <p>Run a Node.js app twice in your browser. Compare the page, requests and API output.</p>
+      <h1>Full-stack Studio</h1>
+      <p>Build two commits of a Node.js app and compare pages, requests and API responses.</p>
     </div>
-    <a class="textlink" href="../docs.html#fullstack">Setup guide {{icon:right}}</a>
+    <a class="textlink" href="../docs.html#fullstack">{{icon:book}} Setup guide {{icon:right}}</a>
   </div>
   <section class="setup">
     <fieldset id="inputs" disabled>
@@ -34,19 +33,19 @@
         </div>
       </section>
       <div id="public-source">
-      <div class="line">
-        <label for="repository">{{icon:github}} Public GitHub repository</label>
-        <button class="bare" id="example">{{icon:play}} Try the record store</button>
-      </div>
-      <form id="find">
-        <input type="text" id="repository" required placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
-        <button class="btn primary">Find commits {{icon:right}}</button>
-      </form>
+        <div class="line">
+          <label for="repository">{{icon:github}} Public GitHub repository</label>
+          <button class="bare" id="example">{{icon:play}} Try the record store</button>
+        </div>
+        <form id="find">
+          <input type="text" id="repository" required placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
+          <button class="btn primary">Find commits {{icon:right}}</button>
+        </form>
       </div>
       <div id="selected" hidden>
         <div class="selection">
           <label>Baseline<select id="base"></select></label>
-          <button class="btn" aria-label="Swap commits" title="Swap commits" id="swap">⇄</button>
+          <button class="btn" aria-label="Swap commits" title="Swap commits" id="swap">{{icon:swap}}</button>
           <label>Candidate<select id="head"></select></label>
         </div>
         <div class="line">
@@ -94,15 +93,25 @@
         <div><div class="side-title">{{icon:branch}} Candidate <span id="right-sha"></span></div><img class="still" id="right-shot" alt="Candidate app"></div>
       </div>
       <div class="pixel" hidden><img id="pixels" alt="Pixels that changed highlighted in pink"></div>
-      <div class="desk-footer"><span id="caption"></span><button id="toggle-diff">{{icon:diff}} <span>Pixel diff</span></button></div>
+      <div class="desk-footer"><span id="caption"></span><button id="toggle-diff">{{icon:diff}} <span>Pixel diff</span></button><button id="inspect" class="tool" title="Inspect at full size" aria-label="Inspect images">{{icon:expand}}</button></div>
     </section>
     <div id="steps-list"></div>
+    <div class="line evidence-heading">
+      <h3>Step details</h3>
+      <label class="tick"><input type="checkbox" id="changes"> Hide matching sections</label>
+    </div>
     <div id="evidence"></div>
+    <p id="no-changes" class="helper" hidden>All text and request details match at this step.</p>
     <p class="helper">Images are reconstructed from the DOM. Dynamic content, canvas, animations and remote assets may differ. Reports can contain rendered text, screenshots and API data. Review before sharing.</p>
   </section>
   <div class="limits">
-    <h2>What runs here?</h2>
-    <p>Public and private Node.js projects that serve a UI and backend from one port. Use desktop Chrome or Edge. Apps that need runtime secrets, private dependencies, native binaries, Docker or external databases need a separate environment.</p>
+    <h2>Before you build</h2>
+    <div class="requirements">
+      <div>{{icon:monitor}}<h3>Browser</h3><p>Use desktop Chrome or Edge with service workers enabled.</p></div>
+      <div>{{icon:layers}}<h3>Project</h3><p>Choose a public or private Node.js app that uses npm and serves its UI and backend on one port.</p></div>
+      <div>{{icon:shield}}<h3>Test data</h3><p>Use the <a href="../docs.html#compose">CLI</a> for apps that need secrets, private packages, native binaries, Docker or a separate database.</p></div>
+    </div>
     <a class="textlink" href="../studio.html">Compare static HTML or record a journey {{icon:right}}</a>
   </div>
 </div>
+{{inspector}}

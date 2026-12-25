@@ -1,3 +1,4 @@
+import { inspector } from './inspector.js'
 import { preview, compare, boundary } from './studio/runner.js'
 import { offlineReport } from './studio/report.js'
 import { githubVersions, localVersions, journey, validStep } from './studio/sources.js'
@@ -15,6 +16,7 @@ const idle = () => mode === 'idle'
 
 function say(message = '', problem = false) {
   $('progress').classList.toggle('error', problem)
+  $('progress').classList.toggle('busy', !problem && !idle() && mode !== 'record')
   write('progress', message)
 }
 function element(tag, value, className) {
@@ -64,10 +66,13 @@ function clear() {
   $('timeline').replaceChildren()
   for (const id of ['left-shot', 'right-shot', 'pixel-image']) $(id).removeAttribute('src')
   for (const id of ['expected', 'observed-left', 'observed-right', 'evidence-title', 'conclusion', 'why']) write(id, '')
-  $('evidence-title').parentElement.hidden = true
+  document.querySelector('.evidence-panel').hidden = true
   $('left-shot').hidden = $('right-shot').hidden = true
   left.hidden = right.hidden = false
-  $('toggle-diff').hidden = true
+  $('inspect').hidden = $('toggle-diff').hidden = true
+  document.querySelector('.step-nav').hidden = true
+  $('network').open = false
+  for (const id of ['left-calls','right-calls']) write(id, '')
   pixels(false)
   renderSteps()
 }
@@ -93,21 +98,39 @@ function renderSteps() {
     row.disabled = !result || !idle()
     row.dataset.state = result?.status === 'Match' ? 'match' :
       ['Regression','Error','Page error','Baseline failed'].includes(result?.status) ? 'error' : ''
-    row.setAttribute('aria-current', String(i === selected))
+    const running = mode === 'run' && i === frames.length
+    row.setAttribute('aria-current', String(i === selected || running))
+    if (running) row.dataset.state = 'running'
     const metric = result?.images ? result.percent.toFixed(2) + '% changed' : ''
     row.append(element('code', String(i + 1).padStart(2, '0')), element('span', describe(step)),
-      element('small', metric), element('span', result?.status || (mode === 'record' ? 'Recorded' : 'Ready'), 'result-label'))
-    row.onclick = () => show(i)
+      element('small', metric), element('span', result?.status || (running ? 'Running…' : mode === 'record' ? 'Recorded' : 'Ready'), 'result-label'))
+    row.onclick = () => {
+      show(i)
+      if (matchMedia('(max-width: 960px)').matches) document.querySelector('.desk').scrollIntoView({ block: 'nearest' })
+    }
     return row
   }))
+  scrollJourney()
+}
+function scrollJourney() {
+  const list = $('steps-list')
+  const current = mode === 'record' ? list.lastElementChild : list.querySelector('[aria-current=true]')
+  if (current && list.scrollHeight > list.clientHeight) {
+    const y = current.offsetTop
+    if (y < list.scrollTop || y + current.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = y - list.clientHeight / 2
+  }
 }
 function show(i) {
   const frame = frames[i]
+  if (!frame) return
+  document.querySelector('.step-nav').hidden = false
+  $('back').disabled = i === 0
+  $('forward').disabled = i === frames.length - 1
   selected = i
-  pixels(false)
   const images = frame.images
   left.hidden = right.hidden = Boolean(images)
-  $('left-shot').hidden = $('right-shot').hidden = $('toggle-diff').hidden = !images
+  if (!images) pixels(false)
+  $('left-shot').hidden = $('right-shot').hidden = $('toggle-diff').hidden = $('inspect').hidden = !images
   if (images) {
     $('left-shot').src = images[0]
     $('right-shot').src = images[1]
@@ -115,16 +138,22 @@ function show(i) {
   }
   const step = flow.steps[i]
   const check = step.action === 'expectText'
-  write('caption', `Step ${i + 1} · ${frame.status} · ${images ? frame.percent.toFixed(2) + '% pixel difference' : 'Image unavailable. Previews show the final state.'}`)
-  $('evidence-title').parentElement.hidden = false
+  write('caption', `Step ${i + 1} · ${frame.status} · ${images ? frame.percent.toFixed(2) + '% changed' : 'Image unavailable. Previews show the final state.'}`)
+  document.querySelector('.evidence-panel').hidden = false
   write('evidence-title', describe(step))
   write('expected', check ? (step.value || '(empty)') : 'Action succeeds')
   const outcome = side => check && side.actual !== undefined ? side.actual || '(empty)' : side.status
   write('observed-left', outcome(frame.baseline))
   write('observed-right', outcome(frame.candidate))
-  const details = side => side.calls.length + ' requests, ' + side.errors + ' page errors'
+  $('observed-right').classList.toggle('warn', frame.status === 'Regression')
+  $('network').hidden = !frame.baseline.calls.length && !frame.candidate.calls.length
+  write('left-calls', ['Baseline', ...frame.baseline.calls].join('\n'))
+  write('right-calls', ['Candidate', ...frame.candidate.calls].join('\n'))
+  const details = side => side.calls.length + (side.calls.length === 1 ? ' request, ' : ' requests, ') +
+    side.errors + (side.errors === 1 ? ' page error' : ' page errors')
   write('requests', 'Baseline · ' + details(frame.baseline) + '   /   Candidate · ' + details(frame.candidate))
   for (const [j, row] of Array.from($('steps-list').children).entries()) row.setAttribute('aria-current', String(i === j))
+  scrollJourney()
 }
 
 async function fresh() {
@@ -148,6 +177,7 @@ async function work(next, fn) {
     close()
   } finally {
     if (mode !== 'record') mode = 'idle'
+    $('progress').classList.remove('busy')
     controls()
     renderSteps()
   }
@@ -207,6 +237,7 @@ async function run() {
     clear()
     say('Starting fresh previews…')
     await fresh()
+    renderSteps()
     for (const [i, step] of flow.steps.entries()) {
       signal.throwIfAborted()
       write('caption', `Running step ${i + 1} / ${flow.steps.length} · ${describe(step)}`)
@@ -330,6 +361,16 @@ $('custom').oninput = e => {
   if (idle()) { close(); clear(); $('session').hidden = true; say() }
 }
 $('load').onclick = load
+const inspect = inspector(() => ['left-shot', 'right-shot', 'pixel-image'].map($))
+$('inspect').onclick = () => inspect(document.querySelector('.pixel').hidden ? 'wipe' : 'diff')
+$('back').onclick = () => show(selected - 1)
+$('forward').onclick = () => show(selected + 1)
+document.querySelector('.comparison').onkeydown = e => {
+  if (selected < 0 || !['ArrowRight','ArrowLeft'].includes(e.key)) return
+  e.preventDefault()
+  show(selected + (e.key === 'ArrowRight' ? 1 : -1))
+  $('steps-list').children[selected].focus({ preventScroll: true })
+}
 $('run').onclick = run
 $('record').onclick = begin
 $('stop').onclick = stop

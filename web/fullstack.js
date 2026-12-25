@@ -1,3 +1,4 @@
+import { inspector } from './inspector.js'
 import { repository, example, commits, project, directory, route, commitLink } from './fullstack/github.js'
 import { journey } from './studio/sources.js'
 import { compare } from './studio/runner.js'
@@ -40,7 +41,10 @@ async function operation(fn, building = false) {
     else if (error.name === 'TimeoutError') status('Timed out. Check browser support, the app port, startup logs and page path.', 'error')
     else status(error.message || 'Unable to complete this operation.', 'error')
     if (building) {
-      for (const id of stages) if (el(id).textContent !== 'Complete') write(id, stopped ? 'Stopped' : 'Incomplete')
+      for (const id of stages) if (el(id).textContent !== 'Complete') {
+        el(id).parentElement.dataset.state = 'stopped'
+        write(id, stopped ? 'Stopped' : 'Incomplete')
+      }
       el('log-panel').open = true
       el('results').hidden = true
     }
@@ -53,6 +57,10 @@ async function operation(fn, building = false) {
 
 function clearResults() {
   report = undefined
+  // A session can end in another tab while private images are on screen.
+  el('inspector').close()
+  el('changes').checked = false
+  el('no-changes').hidden = true
   el('build').hidden = el('results').hidden = true
   for (const id of ['pixels', 'left-shot', 'right-shot']) el(id).removeAttribute('src')
   for (const id of ['evidence', 'steps-list', 'log']) el(id).replaceChildren()
@@ -186,12 +194,16 @@ el('compare').onclick = () => operation(async signal => {
   const { execute } = await import('./fullstack/runtime.js')
   signal.throwIfAborted()
   el('build').hidden = false
-  stages.forEach(id => write(id, 'Queued'))
+  stages.forEach(id => {
+    write(id, 'Queued')
+    el(id).parentElement.dataset.state = 'queued'
+  })
   const runs = []
   for (const [i, version] of versions.entries()) {
     const stage = text => {
       if (signal.aborted) return
       write(stages[i], text)
+      el(stages[i]).parentElement.dataset.state = text === 'Complete' ? 'done' : 'active'
       if (!text.endsWith('files')) log('\n' + version.name + '  ' + text + '\n')
     }
     status('Running ' + (i ? 'candidate' : 'baseline') + ' · ' + version.name + '. A cold build can take several minutes.', 'busy')
@@ -224,20 +236,50 @@ el('compare').onclick = () => operation(async signal => {
     const step = options.flow.steps[i]
     row.append(node('code', String(i + 1).padStart(2, '0')), node('span', step.title || step.action),
       node('small', frame.images ? frame.percent.toFixed(2) + '% changed' : 'No image'), node('span', frame.status, 'result-label'))
-    row.onclick = () => show(i)
+    row.dataset.state = frame.status === 'Match' ? 'match' : ['Changed','Actions passed'].includes(frame.status) ? '' : 'error'
+    row.onclick = () => {
+      show(i)
+      if (frame.images) el('visual').scrollIntoView({ block: 'nearest' })
+    }
     return row
   }))
-  show(issue >= 0 ? issue : frames.length - 1)
+  show(issue >= 0 ? issue : changed >= 0 ? changed : frames.length - 1)
   el('verdict').focus()
   el('results').scrollIntoView({ block: 'start' })
 }, true)
 
+const inspect = inspector(() => ['left-shot', 'right-shot', 'pixels'].map(el))
+el('inspect').onclick = () => inspect(document.querySelector('.pixel').hidden ? 'wipe' : 'diff')
 function diff(on) {
   document.querySelector('.sides').hidden = on
   document.querySelector('.pixel').hidden = !on
   el('toggle-diff').querySelector('span').textContent = on ? 'Show both' : 'Pixel diff'
 }
 el('toggle-diff').onclick = () => diff(document.querySelector('.pixel').hidden)
+// Mark the changed block, retaining the original text for copying and export.
+function compareText(value, other) {
+  const pre = node('pre')
+  if (!value || value === other) {
+    pre.textContent = value || '(empty)'
+    return pre
+  }
+  const lines = value.split('\n')
+  const peer = other.split('\n')
+  let start = 0, end = 0
+  while (start < lines.length && lines[start] === peer[start]) start++
+  while (start + end < Math.min(lines.length, peer.length) && lines.at(-1 - end) === peer.at(-1 - end)) end++
+  const before = lines.slice(0, start).join('\n')
+  const change = lines.slice(start, lines.length - end).join('\n')
+  const after = lines.slice(lines.length - end).join('\n')
+  if (start + end === lines.length) pre.textContent = value
+  else pre.append(before + (start ? '\n' : ''), node('mark', change), (end ? '\n' : '') + after)
+  return pre
+}
+function filterEvidence() {
+  for (const row of el('evidence').children) row.hidden = el('changes').checked && row.classList.contains('matching')
+  el('no-changes').hidden = Boolean(el('evidence').querySelector('section:not([hidden])'))
+}
+el('changes').onchange = filterEvidence
 function show(i) {
   const { frames, options } = report
   const frame = frames[i]
@@ -256,19 +298,23 @@ function show(i) {
     const grid = node('div', '', 'outputs')
     const values = [frame.baseline, frame.candidate].map(describe)
     const match = values[0] === values[1]
+    section.classList.toggle('matching', match)
     line.append(node('h3', title), node('small', match ? 'Same' : 'Changed', match ? '' : 'different'))
     values.forEach((v, j) => {
       const block = node('article', j ? 'Candidate' : 'Baseline')
-      block.append(node('pre', v || '(empty)'))
+      block.append(compareText(v, values[1 - j]))
       grid.append(block)
     })
     section.append(line, grid)
     el('evidence').append(section)
   }
   if (step.action === 'expectText') evidence('Expected “' + step.value + '”', s => s.status + ' · ' + (s.actual ?? '—'))
-  if (frame.baseline.response) evidence('GET ' + options.api, s => 'HTTP ' + s.response.status + '\n' + s.response.body)
+  if (frame.baseline.response || frame.candidate.response) {
+    evidence('GET ' + options.api, s => s.response ? 'HTTP ' + s.response.status + '\n' + s.response.body : 'No response')
+  }
   evidence('Page and requests', s => ['HTTP ' + (s.pageStatus || 'unknown') + ' · ' + s.errors + ' page errors · ' + s.status, ...s.calls].join('\n'))
   evidence('Rendered text', s => s.text)
+  filterEvidence()
 }
 
 function save(blob, file) {

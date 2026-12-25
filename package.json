@@ -35,6 +35,7 @@
   },
   "scripts": {
     "site:build": "node scripts/site/build.mjs",
+    "site:preview": "npm run build && npm run site:build && node scripts/site/preview.mjs",
     "site:capture": "npm run build && node scripts/site/capture.mjs",
     "site:test": "npm run build && npm run site:build && node scripts/site/check.mjs",
     "prepack": "npm run build",

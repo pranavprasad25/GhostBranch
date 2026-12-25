@@ -24,7 +24,7 @@ Run `npm run check:package` to pack a distribution under `.ghostbranch/release/`
 
 ## Website
 
-Edit the templates and browser code in `web/`. Run `npm run site:build` to assemble the site in `.ghostbranch/site/`. Serve that directory over HTTP for local previews. The build extracts reference chapters from README, the two Markdown guides and the security policy. When you rename a heading, update `scripts/site/docs.mjs`. The background is drawn by `scripts/site/landscape.mjs`. The self-hosted fonts have licenses in `web/assets/fonts/`.
+Edit the templates and browser code in `web/`. Run `npm run site:build` to assemble the site in `.ghostbranch/site/`. For a local preview, run `npm run site:preview` and open the printed address. After edits, run `npm run site:build` in a second terminal and refresh the page. The build extracts reference chapters from README, the two Markdown guides and the security policy. When you rename a heading, update `scripts/site/docs.mjs`. The homepage and playground use `web/assets/dusk.webp`. The checkout demo uses the landscape drawn by `scripts/site/landscape.mjs`. The self-hosted fonts have licenses in `web/assets/fonts/`.
 
 Run `npm run site:test` after installing Chromium. If the checkout example changes, run `npm run site:capture` to refresh the public demo using a fresh synthetic Git history. Review the resulting screenshots, metadata, flow and exported test before committing. Keep user reports and session files out of `web/`.
 

@@ -24,6 +24,8 @@ Choose **Load versions**, then **Record journey**. Work in the baseline preview.
 
 ## Read the evidence
 
+Select a step or use the left and right arrow keys in the comparison. **Pixel diff** keeps the changes highlighted as you switch steps. Open **Inspect images** with the expand button to compare the originals, drag the wipe across the page or zoom into the diff. Drag to pan when zoomed in. Choose the zoom percentage to fit the images again. Press Escape to close the inspector.
+
 The visual comparison reconstructs the DOM at each step. It can miss canvas content, scrolling, shadows, external images, pseudo-elements or animations. A missing image does not count as a visual match. Studio compares the selected text directly, independently of pixel differences.
 
 Tracing uses the first candidate-only failed text check. Each supplied version runs twice from a fresh page. Studio reports an inconclusive result for missing controls, an unstable outcome, a later passing version or conflicting failures. A local file sequence establishes a boundary only among the files supplied.

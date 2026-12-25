@@ -1,39 +1,40 @@
 <div class="wrap lab">
-  <div class="eyebrow">{{icon:term}} Playground</div>
-  <h1>Try GhostBranch.</h1>
-  <a class="textlink" href="studio.html">Run a browser journey in Studio {{icon:right}}</a>
+  <h1>Playground</h1>
   <div class="tabs" role="group" aria-label="Playground tools">
     <a href="#images">{{icon:diff}} Image diff</a>
     <a href="#command">{{icon:term}} Command builder</a>
   </div>
   <section id="images">
-    <h2>Compare two screenshots</h2>
-    <p class="sub">Choose or drop two equal-size images. The comparison runs in this tab using the same pixel settings as the CLI. Your images stay on your device.</p>
+    <div class="lab-heading">
+      <h2>Compare screenshots</h2>
+      <button id="inspect" class="btn" disabled>{{icon:expand}} Inspect images</button>
+    </div>
+    <p class="sub">Drop two equal-size screenshots together or choose each one below. Your images stay in this tab.</p>
     <div class="inputs">
       <label class="drop">
-        <span>Baseline <small>Choose image {{icon:up}}</small></span>
+        <span>Baseline <small>Choose image {{icon:plus}}</small></span>
         <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose baseline image">
         <canvas aria-label="Baseline preview"></canvas><code></code>
       </label>
       <label class="drop">
-        <span>Candidate <small>Choose image {{icon:up}}</small></span>
+        <span>Candidate <small>Choose image {{icon:plus}}</small></span>
         <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose candidate image">
         <canvas aria-label="Candidate preview"></canvas><code></code>
       </label>
     </div>
     <div class="image-options">
       <span>PNG, JPG or WebP · Up to 12 MB and 8 megapixels each</span>
-      <button type="button" id="reset">Restore demo</button>
+      <button type="button" id="swap-images" disabled>{{icon:swap}} Swap</button>
+      <button type="button" id="reset">{{icon:replay}} Restore demo</button>
     </div>
     <div class="result">
       <div>
-        <h3>Pixel difference</h3>
+        <div class="lab-heading"><h3>Pixel difference</h3><p id="check" aria-live="polite"></p></div>
         <p id="summary" role="status"></p>
         <label class="number">Allowed difference <input id="tolerance" type="number" min="0" max="100" step="any" value="0" required> %</label>
-        <p id="check" aria-live="polite"></p>
         <button type="button" id="download" class="btn primary" disabled>{{icon:download}} Download diff</button>
       </div>
-      <canvas id="output" aria-label="Changed pixels highlighted in pink"></canvas>
+      <button id="magnify" title="Inspect highlighted pixels" aria-label="Open pixel diff inspector"><canvas id="output" aria-label="Changed pixels highlighted in pink"></canvas></button>
     </div>
   </section>
   <section id="command" hidden>
@@ -61,3 +62,4 @@
     </div>
   </section>
 </div>
+{{inspector}}

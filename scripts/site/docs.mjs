@@ -15,7 +15,7 @@ export async function documentation() {
   const guide = await read('docs/investigations.md')
   const policy = await read('SECURITY.md')
   const chapters = [
-    ['studio', 'Browser studio', slice(await read('docs/studio.md'), '# Browser studio')],
+    ['studio', 'Browser Studio', slice(await read('docs/studio.md'), '# Browser studio')],
     ['fullstack', 'Full-stack Studio', slice(await read('docs/fullstack.md'), '# Full-stack Studio')],
     ['start', 'Quick start', slice(readme, '## Quick start', '## Find the breaking commit')
       .replace(/^!\[.+$/gm, '')],
@@ -54,17 +54,27 @@ export async function documentation() {
       .replace(/<pre><code(?: class="language-(\w+)")?>/g, (_, lang) =>
         `<div class="terminal"><div class="toolbar">${lang || 'Example'}<button class="copy" data-copy>{{icon:copy}} Copy</button></div><pre><code>`)
       .replaceAll('</code></pre>', '</code></pre></div>')
+    const previous = chapters[i - 1]
     const next = chapters[i + 1]
-    return `<article id="${id}" tabindex="-1"><div class="eyebrow">GhostBranch / Docs</div><h1>${title}</h1>${content}
-      ${next ? `<a class="textlink" href="#${next[0]}">Next · ${next[1]} {{icon:right}}</a>` : ''}</article>`
+    return `<article id="${id}" tabindex="-1"><div class="eyebrow">{{icon:book}} Documentation</div><h1>${title}</h1>${content}
+      <div class="chapter-nav">
+        ${previous ? `<a href="#${previous[0]}">{{icon:prev}} ${previous[1]}</a>` : ''}
+        ${next ? `<a href="#${next[0]}">${next[1]} {{icon:next}}</a>` : ''}
+      </div></article>`
   }
-  const toc = chapters.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')
-  return `<div class="wrap reference">
+  const groups = { studio: 'In your browser', start: 'CLI essentials', hunt: 'Investigations', compose: 'Setup and support' }
+  const toc = chapters.map(([id, label]) => {
+    const title = groups[id] ? `<strong>${groups[id]}</strong>` : ''
+    return title + `<a href="#${id}">${label}</a>`
+  }).join('')
+  const markup = `<div class="wrap reference">
     <aside class="contents">
-      <label>{{icon:search}}<input type="search" id="lookup" placeholder="Search docs" aria-label="Search documentation"></label>
+      <label>{{icon:search}}<input type="search" id="lookup" placeholder="Search docs" aria-label="Search documentation" aria-keyshortcuts="/"><kbd>/</kbd></label>
       <button id="topics" aria-expanded="false" aria-controls="chapters">Browse topics {{icon:down}}</button>
       <div id="chapters">${toc}<span id="empty" hidden>No matching topics</span></div>
     </aside>
     <div class="manual">${chapters.map(article).join('\n')}</div>
+    <aside id="outline" aria-label="On this page"></aside>
   </div>`
+  return { markup, topics: chapters.map(([slug, title]) => [slug, title]) }
 }

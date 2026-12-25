@@ -104,8 +104,22 @@ export async function checkSessions(browser, base) {
     await select(page)
     await peer.goto(home)
     await select(peer)
+    // Simulate the three screenshots from a completed private comparison.
+    await peer.evaluate(() => {
+      document.getElementById('results').hidden = false
+      for (const id of ['left-shot', 'right-shot', 'pixels']) {
+        document.getElementById(id).src = '../sample/frames/005-baseline.png'
+      }
+    })
+    await peer.click('#inspect')
+    await peer.waitForSelector('#inspector[open]')
+    assert.ok(await peer.locator('#surface canvas').first().evaluate(canvas => canvas.width > 0))
     await page.click('#sign-out')
     await cleared(peer)
+    await peer.waitForSelector('#inspector', { state: 'hidden' })
+    await peer.waitForFunction(() => [...document.querySelectorAll('#surface canvas')]
+      .every(canvas => !canvas.width && !canvas.height))
+    assert.equal(await peer.locator('#visual img[src]').count(), 0)
     assert.equal(await page.isVisible('#stop'), false)
     assert.equal(await page.isVisible('#login'), false)
     assert.equal(await page.isVisible('#selected'), false)
@@ -133,7 +147,7 @@ export async function checkSessions(browser, base) {
     await cleared(peer)
     assert.match(await peer.innerText('#account-note'), /expired/i)
     assert.deepEqual(issues, [])
-    console.log('GitHub callback, HTTP-only cookies, cross-tab logout, revoked access and session expiry passed')
+    console.log('GitHub callback, HTTP-only cookies, cross-tab image cleanup, revoked access and session expiry passed')
   } finally {
     revocation.resolve()
     await context.close()

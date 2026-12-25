@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { serve } from '../../dist/server.js'
 import { PNG } from 'pngjs'
@@ -8,8 +8,11 @@ import { checkStack } from './stack-check.mjs'
 import { checkPrivate } from './private-check.mjs'
 import { checkSessions } from './private-session-check.mjs'
 
-const local = !process.env.GHOSTBRANCH_SITE_URL && await serve('.ghostbranch/site')
-const base = local ? local.origin + '/' : process.env.GHOSTBRANCH_SITE_URL
+// Use the real Pages subpath so module imports that escape it fail in CI.
+const host = !process.env.GHOSTBRANCH_SITE_URL && await mkdtemp('.ghostbranch/pages-test-')
+if (host) await cp('.ghostbranch/site', host + '/GhostBranch', { recursive: true })
+const local = host && await serve(host)
+const base = local ? local.origin + '/GhostBranch/' : process.env.GHOSTBRANCH_SITE_URL
 const browser = await chromium.launch()
 const snapshot = JSON.parse(await readFile('web/sample/replay.json', 'utf8'))
 try {
@@ -28,6 +31,10 @@ try {
     await page.goto(base + path)
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await page.locator('body').innerText().then(s => s.includes('{{icon:')), false)
+    assert.deepEqual(await page.locator('[id]').evaluateAll(els => {
+      const ids = els.map(el => el.id)
+      return ids.filter((id, i) => ids.indexOf(id) !== i)
+    }), [], 'IDs must be unique on ' + path)
   }
   async function fits(...widths) {
     for (const width of widths) {
@@ -43,10 +50,27 @@ try {
   await fits(320, 390, 540, 740, 768, 1024, 1366, 1920)
   await page.setViewportSize({ width: 1280, height: 900 })
   assert.equal(await text('#candidate-status'), 'Failed')
+  await page.keyboard.press('Control+k')
+  await page.locator('#query').fill('private github')
+  assert.equal(await page.locator('#destinations a:visible').first().getAttribute('href'),
+    'https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html')
+  await page.locator('#query').fill('unmatched-query')
+  assert.ok(await page.isVisible('#no-results'))
+  await page.locator('#query').fill('compare local')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('#quick a:focus').getAttribute('href'), 'studio.html')
+  await page.keyboard.press('Escape')
+  await page.locator('.track a').nth(1).click()
+  assert.equal(await text('#hash'), snapshot.commits[1].sha)
   await click('#try')
   await page.waitForSelector('#play.playing')
   await click('#play')
   assert.equal(await text('#step-title'), 'Open checkout')
+  await click('#speed')
+  assert.equal(await text('#speed'), '1.5×')
+  await page.keyboard.press('End')
+  assert.equal(await text('#step-title'), snapshot.frames.at(-1).title)
+  await page.keyboard.press('Home')
   await click('#next')
   assert.equal(await text('#step-title'), 'Reveal coupon field')
   for (const [i, frame] of snapshot.frames.entries()) {
@@ -63,6 +87,8 @@ try {
   await page.waitForSelector('dialog[open]')
   await page.keyboard.press('Escape')
   await page.waitForSelector('#demo .window')
+  await click('.trace')
+  assert.equal(await text('#hash'), snapshot.commits.at(-1).sha)
   for (const [i, commit] of snapshot.commits.entries()) {
     await page.locator('#commits button').nth(i).click()
     assert.equal(await text('#total'), commit.actual)
@@ -73,7 +99,19 @@ try {
   await click('#nav a[href="docs.html"]')
   await page.waitForURL(base + 'docs.html')
   console.log('Replay, wipe, diff, verified boundary, mobile navigation and viewport checks passed')
-  await visit('docs.html#hunt')
+  await page.setViewportSize({ width: 1320, height: 860 })
+  await click('#outline a[href="#studio/record-a-journey"]')
+  await page.waitForURL(base + 'docs.html#studio/record-a-journey')
+  await page.reload()
+  await page.waitForSelector('#outline a[aria-current]')
+  assert.ok(await page.locator('h2:target').evaluate(h => h.getBoundingClientRect().top >= 74))
+  await page.keyboard.press('/')
+  assert.ok(await page.isVisible('#lookup:focus'))
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+k')
+  await page.locator('#query').fill('ollama')
+  await page.keyboard.press('Enter')
+  await page.waitForURL(base + 'docs.html#hunt')
   await page.waitForSelector('#hunt:visible')
   await fits(320, 390, 768, 1200)
   await page.locator('#lookup').fill('Ollama')
@@ -93,6 +131,18 @@ try {
   await fits(320, 390, 740, 1100)
   const count = snapshot.frames.at(-1).pixels
   assert.equal(Number((await text('#summary')).split(' ')[0].replace(/\D/g, '')), count)
+  await click('#inspect')
+  await page.waitForSelector('#inspector[open]')
+  await page.fill('#reveal input', '32')
+  assert.match(await page.locator('#surface canvas').first().evaluate(el => getComputedStyle(el).clipPath), /68%/)
+  await click('#larger')
+  assert.ok(await page.locator('#viewport').evaluate(el => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth))
+  await click('#fit')
+  await click('[data-image=diff]')
+  assert.ok(await page.locator('#surface canvas').last().isVisible())
+  await fits(320, 390, 1024)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.querySelector('#surface canvas').width === 0)
   await page.fill('#tolerance', '100')
   assert.equal(await text('#check'), 'Within tolerance')
   const [downloaded] = await Promise.all([page.waitForEvent('download'), click('#download')])
@@ -103,6 +153,20 @@ try {
   await file.setInputFiles({ name: 'small.png', mimeType: 'image/png', buffer: PNG.sync.write(new PNG({ width: 1, height: 1 })) })
   await page.waitForFunction(() => document.getElementById('summary').textContent.includes('sizes differ'))
   assert.equal(await page.isDisabled('#download'), true)
+  assert.ok(await page.isDisabled('#inspect'))
+  await page.locator('.drop').first().evaluate(async label => {
+    const transfer = new DataTransfer()
+    for (const side of ['candidate', 'baseline']) {
+      const response = await fetch('sample/frames/005-' + side + '.png')
+      transfer.items.add(new File([await response.blob()], side + '.png', { type: 'image/png' }))
+    }
+    label.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer }))
+  })
+  await page.waitForSelector('#download:enabled')
+  assert.match(await text('.drop:first-child code'), /^candidate\.png/)
+  await click('#swap-images')
+  assert.match(await text('.drop:first-child code'), /^baseline\.png/)
+  assert.equal(Number((await text('#summary')).split(' ')[0].replace(/\D/g, '')), count)
   await click('#reset')
   await page.waitForSelector('#download:enabled')
   await click('.tabs a[href="#command"]')
@@ -143,4 +207,5 @@ try {
 } finally {
   await browser.close()
   if (local) await local.close()
+  if (host) await rm(host, { recursive: true, force: true })
 }

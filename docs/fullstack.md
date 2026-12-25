@@ -34,6 +34,8 @@ Choose a Node.js project that serves its interface and backend from one HTTP por
 
 ## Read the comparison
 
+Studio opens the first step with an error or failed check, or the first changed step if all checks pass. Select any other step to examine it. Use the expand button to wipe between the images and zoom in. Under **Step details**, choose **Hide matching sections** to focus on differences in requests, responses and text. Highlighting marks the block from the first changed line through the last.
+
 Review the images, rendered text, page status, page errors and request paths. Studio shows up to 30 fetch or XHR requests per step without query strings. Add the API path to compare response bodies. JSON reports omit screenshots. Offline HTML reports include them. The DOM reconstruction can miss styles, canvas content and external assets. A difference on its own does not establish that a change is a bug.
 
 ## Limits and troubleshooting

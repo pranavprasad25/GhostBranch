@@ -15,8 +15,16 @@ const { frames, commits, patch } = await fetch('sample/replay.json').then(r => r
 const end = frames.length - 1
 let index = end
 let timer
+const speeds = [1, 1.5, 2, 0.5]
+let rate = 0
 const stepButtons = frames.map(({ title }, i) => {
   const step = document.createElement('button')
+  const label = document.createElement('span')
+  label.textContent = title
+  const number = document.createElement('span')
+  number.className = 'step-number'
+  number.textContent = String(i + 1)
+  step.append(label, number)
   step.title = (i + 1) + '. ' + title
   step.setAttribute('aria-label', step.title)
   step.onclick = () => { show(i); pause() }
@@ -36,12 +44,12 @@ function show(i) {
   $('prev').disabled = i === 0
   $('next').disabled = final
   $('step-title').textContent = frame.title
-  $('position').textContent = '0' + (i + 1) + ' / 05'
+  $('position').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(frames.length).padStart(2, '0')
   $('metric').textContent = frame.percent.toFixed(2) + '% pixel difference'
   $('note').textContent = notes[i]
   for (const [side, outcome] of [['baseline', frame.outcomes[0]], ['candidate',frame.outcomes[1]]]) {
     const status = $(side + '-status')
-    status.classList.toggle('bad', outcome === 'failed')
+    status.parentElement.classList.toggle('bad', outcome === 'failed')
     status.textContent = outcome === 'failed' ? 'Failed' : 'Passed'
   }
   stepButtons.forEach((btn, j) => {
@@ -62,7 +70,13 @@ function play() {
   timer = setInterval(() => {
     show(index + 1)
     if (index === end) pause()
-  }, 2000)
+  }, 2000 / speeds[rate])
+}
+$('speed').onclick = () => {
+  rate = (rate + 1) % speeds.length
+  $('speed').textContent = speeds[rate] + '×'
+  $('speed').setAttribute('aria-label', 'Playback speed, ' + $('speed').textContent)
+  if (timer) { pause(); play() }
 }
 $('play').onclick = () => timer ? pause() : play()
 $('try').onclick = () => {
@@ -99,6 +113,11 @@ theater.onclose = () => {
 }
 panel.addEventListener('keydown', event => {
   if (event.target === $('slider')) return
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault()
+    show(event.key === 'Home' ? 0 : end)
+    pause()
+  }
   if (event.key === 'ArrowLeft') $('prev').click()
   if (event.key === 'ArrowRight') $('next').click()
 })
@@ -107,6 +126,7 @@ function selectCommit(i) {
   const failed = commit.verdict === 'fail'
   for (const [j, btn] of commitButtons.entries()) btn.setAttribute('aria-pressed', String(i === j))
   $('hash').textContent = commit.sha
+  $('total').classList.toggle('bad', failed)
   $('total').textContent = commit.actual
   $('attempts').textContent = commit.attempts
   $('verdict').textContent = ['Passing baseline', 'Last passing commit', 'First failure · verified'][i]
@@ -119,7 +139,12 @@ function selectCommit(i) {
   ][i]
   $('patch').replaceChildren(...lines.map(line => {
     const span = document.createElement('span')
-    span.textContent = line
+    const field = /data\.(?:percent|discount)/.exec(line)
+    if (field && i === 2) {
+      const mark = document.createElement('mark')
+      mark.textContent = field[0]
+      span.append(line.slice(0, field.index), mark, line.slice(field.index + field[0].length))
+    } else span.textContent = line
     span.className = line.startsWith('+') ? 'plus' : line.startsWith('-') ? 'minus' : ''
     return span
   }))
@@ -136,5 +161,13 @@ const commitButtons = commits.map(({ title, sha, verdict }, i) => {
   $('commits').append(btn)
   return btn
 })
-selectCommit(2)
+document.querySelectorAll('.track a').forEach((link, i) => {
+  link.onclick = () => { pause(); selectCommit(i) }
+})
+document.querySelector('.trace').onclick = () => {
+  pause()
+  selectCommit(commits.length - 1)
+  if (theater.open) theater.close()
+}
+selectCommit(commits.length - 1)
 show(end)

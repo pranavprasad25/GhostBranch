@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#090a14">
+  <meta name="theme-color" content="#090a15">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'{{studioPolicy}}; base-uri 'none'; form-action 'none'">
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
   <meta property="og:title" content="{{title}}">
   <meta property="og:description" content="{{description}}">
   <meta property="og:image" content="https://pranavprasad25.github.io/GhostBranch/assets/preview.png">
+  <meta property="og:image:alt" content="GhostBranch compares browser journeys across Git revisions.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://pranavprasad25.github.io/GhostBranch/{{path}}">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
@@ -24,21 +25,35 @@
 <a href="#main" class="skip">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="logo" href="./"><img src="assets/mark.svg" width="34" height="34" alt="">GhostBranch</a>
+    <a class="logo" href="./"><img src="assets/mark.svg" width="33" height="33" alt="">GhostBranch</a>
     <nav id="nav" aria-label="Main">
-      <a class="launch" href="studio.html">Studio</a>
       <a href="./#demo">Demo</a>
       <a href="./#features">Features</a>
+      <a href="studio.html">Studio</a>
+      <a href="fullstack/index.html">Full-stack</a>
       <a href="playground.html">Playground</a>
       <a href="docs.html">Docs</a>
     </nav>
-    <a class="btn git" href="{{repo}}">{{icon:github}} GitHub {{icon:up}}</a>
-    <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">{{icon:menu}}</button>
+    <div class="utilities">
+      <button id="quick-open" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" title="Search tools and docs">{{icon:search}}<span class="sr-only">Search tools and docs </span><kbd>Ctrl K</kbd></button>
+      <a class="btn git" href="{{repo}}">{{icon:github}} GitHub {{icon:up}}</a>
+      <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">{{icon:menu}}{{icon:close}}</button>
+    </div>
   </div>
 </header>
+<dialog id="quick" aria-label="Search GhostBranch">
+  <div class="query">
+    {{icon:search}}<input type="search" id="query" placeholder="Find a tool or guide…" aria-label="Find a tool or guide" autocomplete="off" autofocus>
+    <button class="tool" id="quick-close" aria-label="Close search">{{icon:close}}</button>
+  </div>
+  <div id="destinations">{{shortcuts}}</div>
+  <p id="no-results" hidden>No results. Try “compare”, “GitHub” or “flow”.</p>
+  <div class="hints"><span id="found" role="status"></span> <span>↑ ↓ to move &nbsp; ↵ to open &nbsp; Esc to close</span></div>
+</dialog>
 <main id="main">{{main}}</main>
 <footer class="wrap foot">
   <a class="logo" href="./"><img src="assets/mark.svg" width="26" height="26" alt="">GhostBranch</a>
+  <a href="./#install">Install CLI</a>
   <a href="{{repo}}/blob/main/LICENSE">MIT License</a>
   <a href="docs.html#security">Security</a>
   <a href="{{repo}}/issues">Issues {{icon:up}}</a>

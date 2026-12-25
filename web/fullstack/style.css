@@ -16,16 +16,16 @@
 #find{margin-top:17px}
 #find input{flex:1;font:15px/1.6 var(--mono)}
 #find button{min-height:48px}
-label,summary{color:var(--soft);font-size:15px;font-weight:550}
+.setup label,summary{color:var(--soft);font-size:15px;font-weight:550}
 label .i{margin-right:7px}
 #example,.refs,.refs a,#older,#hint{color:var(--accent)}
 #hint{font:12px var(--mono);overflow-wrap:anywhere;font-weight:normal;margin-left:8px}
-input:not([type=checkbox]),select{background:var(--bg);width:100%;color:var(--fg);padding:11px 13px;border:1px solid #404059;border-radius:8px;font-size:14px;min-height:46px;min-width:0}
+.setup input:not([type=checkbox]),select{background:var(--bg);width:100%;color:var(--fg);padding:11px 13px;border:1px solid #404059;border-radius:8px;font-size:14px;min-height:46px;min-width:0}
 input::placeholder{color:#88879f}
 input::file-selector-button{background:#34304d;padding:5px 10px;border:0;color:var(--fg);border-radius:5px;margin-right:10px;cursor:pointer}
 .selection,.parameters,.builds,.outputs{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin:22px 0 12px}
 .selection label,.parameters label,#settings>label{min-width:0;display:grid;gap:7px}
-#swap{font-size:24px;padding:0;width:45px;height:46px}
+#swap{font-size:17px;padding:0;width:45px;height:46px}
 .refs{font:13px var(--mono)}
 .refs a:hover{text-decoration:underline}
 details{margin-top:22px;border-top:1px solid var(--line);padding-top:15px}
@@ -33,6 +33,12 @@ summary{cursor:pointer}
 .parameters{grid-template-columns:repeat(3,minmax(0,1fr))}
 .builds,.outputs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .builds>div{border-left:2px solid var(--accent);background:#b6a2ff0d;align-items:flex-start;flex-direction:column;padding:10px 15px;gap:4px;font-size:14px}
+.builds>div[data-state=queued]{border-color:var(--line)}
+.builds>div[data-state=done]{border-color:var(--green)}
+.builds>div[data-state=stopped]{border-color:var(--red)}
+.builds>div[data-state=active]{background:#b6a2ff1a}
+.builds>div[data-state=active] b:before,#progress.busy:before{content:"";display:inline-block;width:10px;height:10px;border:2px solid #b6a2ff47;border-top-color:var(--accent);border-radius:50%;margin-right:8px;vertical-align:-2px;animation:turn .75s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
 .builds span{font:13px/1.45 var(--mono);color:var(--muted);overflow-wrap:anywhere}
 #progress:empty{display:none}
 #progress{flex:1}
@@ -42,7 +48,10 @@ summary{cursor:pointer}
 #live:empty{display:none}
 #log,.outputs pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:290px;overflow:auto;color:var(--soft);padding:15px 18px;background:var(--bg);border-radius:7px;margin-top:10px}
 #steps-list{margin-top:20px}
-#evidence section{border-top:1px solid var(--line);padding:24px 0 6px;margin-top:24px}
+.evidence-heading{padding-top:20px}
+#evidence section{border-top:1px solid var(--line);padding:20px 0 6px;margin-top:14px}
+.outputs mark{background:#ff829d21;color:#ffb8ca}
+.outputs article+article mark{background:#63e5b11c;color:#9aefc9}
 #evidence h3{font-size:21px;margin-right:auto;overflow-wrap:anywhere}
 #evidence small{font:13px var(--mono);color:var(--green)}
 #evidence small.different{color:var(--accent)}
@@ -52,9 +61,21 @@ summary{cursor:pointer}
 #verdict{font-size:clamp(30px,3vw,40px)}
 .limits{margin-top:42px;border-top:1px solid var(--line);padding-top:32px}
 .limits h2{font-size:27px}
-.limits p{max-width:770px;margin-top:14px;color:var(--muted)}
+.requirements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:26px 0}
+.requirements>div{display:grid;grid-template-columns:auto 1fr;align-content:start;gap:8px 12px}
+.requirements .i{color:var(--accent)}
+.requirements a{color:var(--accent);text-decoration:underline}
+.requirements h3{font-size:19px}
+.requirements p{grid-column:2;font-size:14px;color:var(--muted)}
+#settings[open] summary{color:var(--accent)}
+.setup #progress{font-size:14px}
+.setup #compare{margin-top:7px}
+.setup #swap{padding:0}
+#example{padding:7px 10px;border-radius:7px;background:#b6a2ff0f}
+#example:hover{background:#b6a2ff20}
+#trust,.tick,.tick input{cursor:pointer}
 @media(max-width:800px){
-  .selection,.parameters,.builds,.outputs{grid-template-columns:minmax(0,1fr)}
+  .selection,.parameters,.builds,.outputs,.requirements{grid-template-columns:minmax(0,1fr)}
   .selection{gap:9px}
   #swap{transform:rotate(90deg);justify-self:center}
   #find{flex-direction:column;align-items:stretch}

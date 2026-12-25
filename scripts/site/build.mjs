@@ -1,12 +1,29 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { documentation } from './docs.mjs'
 import { icons } from './icons.mjs'
 import { landscape } from './landscape.mjs'
 import { checkoutPages } from './checkout.mjs'
+import { privateOrigin } from '../../web/fullstack/private.js'
 
 const out = '.ghostbranch/site'
 const repo = 'https://github.com/pranavprasad25/GhostBranch'
 const read = file => readFile(file, 'utf8')
-const layout = await read('web/layout.html')
+const { markup, topics } = await documentation()
+const shortcuts = [
+  ['monitor', 'Browser Studio', 'studio.html', 'compare record replay local html static github'],
+  ['layers', 'Full-stack Studio', 'fullstack/index.html', 'build commits api github node'],
+  ['github', 'Private repositories', privateOrigin + '/fullstack/index.html', 'sign in github private compare commits full-stack'],
+  ['image', 'Image diff', 'playground.html', 'screenshots compare pixels'],
+  ['term', 'Command builder', 'playground.html#command', 'cli options'],
+  ['play', 'Checkout demo', './#demo', 'replay coupon'],
+  ['git', 'Commit history', './#history', 'regression failure'],
+  ['download', 'Install the CLI', './#install', 'setup local start'],
+  ...topics.map(([slug, title]) => ['book', title, 'docs.html#' + slug, slug === 'hunt' ? 'ollama bisect' : slug])
+]
+const layout = (await read('web/layout.html')).replace('{{shortcuts}}',
+  shortcuts.map(([icon, title, path, tags]) =>
+    `<a href="${path}" data-tags="${tags}">{{icon:${icon}}}${title}<small>${icon === 'book' ? 'Guide' : 'Open'}</small>{{icon:enter}}</a>`
+  ).join('\n'))
 const features = [
   ['record', 'Record and mirror', 'Capture clicks, typing and text checks in Chromium. Mirror them live across two apps, pause, then resync.', 'record'],
   ['split', 'Compare two versions', 'Run the same flow against Git revisions or local servers in Chromium, Firefox or WebKit. Review screenshots side by side or drag the wipe.', 'compare'],
@@ -18,7 +35,8 @@ const features = [
   ['file', 'Keep reports local', 'Save standalone HTML and JSON. Mask private controls or omit screenshots and sensitive details with redaction.', 'security']
 ]
 await mkdir(out, { recursive: true })
-for (const file of ['assets', 'sample', 'style.css', 'site.js']) await cp('web/' + file, out + '/' + file, { recursive: true })
+const inspector = await read('web/inspector.html')
+for (const file of ['assets', 'sample', 'style.css', 'site.js', 'inspector.js']) await cp('web/' + file, out + '/' + file, { recursive: true })
 await writeFile(out + '/assets/sky.png', landscape())
 async function page(script, path, title, description, main) {
   const stack = script === 'fullstack'
@@ -31,21 +49,23 @@ async function page(script, path, title, description, main) {
     .replace('{{path}}', path)
     .replace('{{studioPolicy}}', policy)
     .replace('{{extraStyle}}', stack ? '<meta name="referrer" content="strict-origin"><link rel="stylesheet" href="../studio/style.css"><link rel="stylesheet" href="style.css">' :
-      script === 'studio' ? '<link rel="stylesheet" href="studio/style.css">' : '')
+      script === 'studio' ? '<link rel="stylesheet" href="studio/style.css">' : '<link rel="stylesheet" href="' + script + '.css">')
     .replaceAll('{{title}}', title).replaceAll('{{description}}', description)
-    .replace('{{main}}', () => main).replaceAll('{{repo}}', repo)
+    .replace('{{main}}', () => main.replace('{{inspector}}', inspector)).replaceAll('{{repo}}', repo)
   await writeFile(out + '/' + (path || 'index.html'), icons(html))
   await cp('web/' + script + '.js', out + '/' + script + '.js')
+  if (!stack && script !== 'studio') await cp('web/' + script + '.css', out + '/' + script + '.css')
 }
+const { version } = JSON.parse(await read('package.json'))
 const { commits } = JSON.parse(await read('web/sample/replay.json'))
-const home = (await read('web/home.html')).replace('{{base}}', commits[0].sha).replace('{{head}}', commits.at(-1).sha)
+const home = (await read('web/home.html')).replace('{{version}}', version)
+  .replaceAll('{{base}}', commits[0].sha).replaceAll('{{head}}', commits.at(-1).sha).replace('{{middle}}', commits[1].sha)
   .replace('{{features}}', features.map(([icon, title, text, slug]) =>
   `<a href="docs.html#${slug}"><div>{{icon:${icon}}}<h3>${title}</h3>{{icon:up}}</div><p>${text}</p></a>`).join('\n'))
 await page('home', '', 'GhostBranch — Find the commit that broke it',
   'Replay a browser journey across Git revisions, compare screenshots and find the first failing commit. Try an interactive demo of the open-source CLI.', home)
 
-const { documentation } = await import('./docs.mjs')
-await page('docs', 'docs.html', 'Documentation — GhostBranch', 'Record, compare and investigate browser regressions. Explore the CLI, flow format and privacy options.', await documentation())
+await page('docs', 'docs.html', 'Documentation — GhostBranch', 'Record, compare and investigate browser regressions. Explore the CLI, flow format and privacy options.', markup)
 
 await cp('node_modules/pixelmatch/index.js', out + '/pixelmatch.js')
 await cp('node_modules/pixelmatch/LICENSE', out + '/pixelmatch-license.txt')

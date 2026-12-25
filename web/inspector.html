@@ -1,0 +1,28 @@
+<dialog id="inspector" aria-label="Image inspector">
+  <div class="inspect-bar">
+    <div class="inspect-modes" role="group" aria-label="Image view">
+      <button data-image="baseline">Baseline</button>
+      <button data-image="candidate">Candidate</button>
+      <button data-image="wipe">Wipe</button>
+      <button data-image="diff">Diff</button>
+    </div>
+    <div class="zoom" role="group" aria-label="Image zoom">
+      <button class="tool" id="smaller" aria-label="Zoom out">{{icon:minus}}</button>
+      <button id="fit" title="Fit to window">Fit</button>
+      <button class="tool" id="larger" aria-label="Zoom in">{{icon:plus}}</button>
+    </div>
+    <button id="dismiss" class="tool" aria-label="Close inspector">{{icon:close}}</button>
+  </div>
+  <div id="viewport" tabindex="0" aria-label="Comparison preview">
+    <div id="surface">
+      <canvas aria-label="Baseline"></canvas>
+      <canvas aria-label="Candidate"></canvas>
+      <canvas aria-label="Changed pixels"></canvas>
+    </div>
+  </div>
+  <div class="inspect-bar">
+    <span id="resolution"></span>
+    <label id="reveal">Baseline <input type="range" value="50" aria-label="Reveal baseline"> Candidate</label>
+    <span id="inspect-tip"></span>
+  </div>
+</dialog>
