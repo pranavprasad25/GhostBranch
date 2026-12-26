@@ -28,6 +28,15 @@ function activePage() {
 activePage()
 window.addEventListener('hashchange', activePage)
 
+// Docs and Playground use the fragment to select the current view.
+if (document.body.matches('.docs, .playground')) {
+  document.querySelector('.skip').onclick = event => {
+    event.preventDefault()
+    document.querySelector('main').focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+}
+
 const quick = document.querySelector('#quick')
 const query = document.querySelector('#query')
 const links = [...quick.querySelectorAll('a')]
