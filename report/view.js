@@ -100,6 +100,13 @@ function evidence(side, i) {
   return card
 }
 
+function nearbyChange(direction) {
+  for (let i = selected + direction; i >= 0 && i < frames.length; i += direction) {
+    if (frames[i].failed || frames[i].differences.length) return i
+  }
+  return -1
+}
+
 function choose(index, reveal = true) {
   if (index < 0 || index >= frames.length) return
   selected = index
@@ -111,6 +118,8 @@ function choose(index, reveal = true) {
   el('title').textContent = frame.title
   el('prev').disabled = index === 0
   el('next').disabled = index === frames.length - 1
+  el('prev-change').disabled = nearbyChange(-1) < 0
+  el('next-change').disabled = nearbyChange(1) < 0
   const investigation = frame.action === 'expectText' && frame.sides[0].status === 'passed' &&
     frame.sides[1].status === 'failed' && sites.every(site => site.commit)
   el('hunt').hidden = !investigation
@@ -142,9 +151,13 @@ el('slider').oninput = event => {
 }
 el('prev').onclick = () => choose(selected - 1)
 el('next').onclick = () => choose(selected + 1)
+el('prev-change').onclick = () => choose(nearbyChange(-1))
+el('next-change').onclick = () => choose(nearbyChange(1))
 document.addEventListener('keydown', event => {
   if (event.target === el('slider') || event.ctrlKey || event.metaKey || event.altKey) return
-  if (event.key === 'ArrowRight') choose(selected + 1)
-  if (event.key === 'ArrowLeft') choose(selected - 1)
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  event.preventDefault()
+  const direction = event.key === 'ArrowRight' ? 1 : -1
+  choose(event.shiftKey ? nearbyChange(direction) : selected + direction)
 })
 choose(selected, false)
