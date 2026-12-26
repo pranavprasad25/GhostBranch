@@ -26,7 +26,12 @@ export async function readJson(file: string): Promise<unknown> {
       offset += bytesRead
     }
     if (offset !== size) throw Error('JSON file changed during read')
-    return parseJson(bytes.toString('utf8', 0, size))
+    // Decode strictly so malformed bytes cannot silently change a checkpoint.
+    // TextDecoder also consumes the optional UTF-8 BOM from Windows editors.
+    let text: string
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)) }
+    catch { throw Error('Invalid UTF-8 in JSON input') }
+    return parseJson(text)
   } finally {
     await input.close()
   }
