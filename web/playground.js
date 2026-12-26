@@ -75,6 +75,7 @@ function compare() {
 }
 
 async function setImage(side, file) {
+  $('image-error').hidden = true
   const current = ++side.revision
   side.pixels = null
   side.canvas.hidden = true
@@ -105,7 +106,21 @@ async function setImage(side, file) {
     }
   } finally { bitmap?.close() }
 }
+function receive(side, files) {
+  if (files.length === 2) sides.forEach((target, i) => setImage(target, files[i]))
+  else if (files.length === 1) setImage(side, files[0])
+  else if (files.length > 2) {
+    $('image-error').hidden = false
+    $('image-error').textContent = 'Choose one image per side or two images together.'
+  }
+}
 for (const side of sides) {
+  side.input.onpaste = e => {
+    const files = e.clipboardData?.files
+    if (!files?.length) return
+    e.preventDefault()
+    receive(side, files)
+  }
   side.input.onchange = () => {
     if (side.input.files[0]) setImage(side, side.input.files[0])
     side.input.value = ''
@@ -115,9 +130,7 @@ for (const side of sides) {
   side.label.ondrop = e => {
     e.preventDefault()
     side.label.classList.remove('over')
-    const files = e.dataTransfer.files
-    if (files.length === 2) sides.forEach((target, i) => setImage(target, files[i]))
-    else if (files[0]) setImage(side, files[0])
+    receive(side, e.dataTransfer.files)
   }
 }
 $('swap-images').onclick = () => {
