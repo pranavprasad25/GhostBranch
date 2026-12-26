@@ -43,6 +43,13 @@ export function inspector(sources) {
   get('#larger').onclick = () => zoom(level + 1)
   get('#smaller').onclick = () => zoom(level - 1)
   get('#dismiss').onclick = () => dialog.close()
+  dialog.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+    const button = { '+': '#larger', '=': '#larger', '-': '#smaller', '0': '#fit' }[event.key]
+    if (!button) return
+    event.preventDefault()
+    get(button).click()
+  })
 
   surface.onpointerdown = e => {
     if (e.button !== 0 || (!level && surface.dataset.view !== 'wipe')) return
