@@ -8,19 +8,31 @@ export function createDriver() {
     if (nodes.length !== 1) throw Error('Expected exactly one control')
     return nodes[0]
   }
+  function controlName(el) {
+    const referenced = (el.getAttribute('aria-labelledby') || '').split(/\s+/)
+      .map(id => id && document.getElementById(id)?.textContent).filter(Boolean).join(' ')
+    const labels = Array.from(el.labels || [], label => label.innerText).join(' ')
+    const caption = el.matches('input[type=submit],input[type=button],input[type=reset]') ? el.value :
+      el.matches('input,select,textarea') ? '' : el.innerText
+    // The current value of an editable field is never its label.
+    return (referenced || el.getAttribute('aria-label') || labels || caption || '').trim().replace(/\s+/g, ' ')
+  }
   function find(t) {
     if (typeof t === 'string') return unique(document.querySelectorAll(t))
     if (t.testId) return unique([...document.querySelectorAll('[data-testid]')].filter(x => x.dataset.testid === t.testId))
     if (t.label) {
       const labels = [...document.querySelectorAll('label')].filter(x => x.innerText.trim() === t.label)
-      const named = [...document.querySelectorAll('[aria-label]')].filter(x => x.ariaLabel === t.label)
+      const named = [...document.querySelectorAll('[aria-label],[aria-labelledby]')].filter(x => controlName(x) === t.label)
       return unique([...new Set([...labels.map(x => x.control).filter(Boolean), ...named])])
     }
-    const roles = { button: 'button,input[type=button],input[type=submit]', link: 'a[href]', textbox: 'input,textarea',
+    const roles = { button: 'button,input[type=button],input[type=submit],input[type=reset]', link: 'a[href]',
+      textbox: 'input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=url],textarea',
+      searchbox: 'input[type=search]',
       checkbox: 'input[type=checkbox]', radio: 'input[type=radio]', heading: 'h1,h2,h3,h4,h5,h6', combobox: 'select' }
-    return unique([...document.querySelectorAll((roles[t.role] || '[role]') + ',[role]')].filter(el =>
-      (el.getAttribute('role') === t.role || (!el.hasAttribute('role') && roles[t.role] && el.matches(roles[t.role]))) &&
-      (el.getAttribute('aria-label') || el.innerText || el.value || '').trim() === t.name))
+    const implicit = Object.hasOwn(roles, t.role) ? roles[t.role] : undefined
+    return unique([...document.querySelectorAll(implicit ? implicit + ',[role]' : '[role]')].filter(el =>
+      (el.getAttribute('role') === t.role || (!el.hasAttribute('role') && implicit && el.matches(implicit))) &&
+      controlName(el) === t.name))
   }
   async function act(step) {
     const { action } = step
