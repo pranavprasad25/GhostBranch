@@ -144,9 +144,10 @@ kbd{font:11px/20px var(--mono);color:var(--soft);border:1px solid #ffffff30;padd
   .logo{font-size:20px}
   .logo img{width:28px;height:28px}
   .bar{gap:8px}
-  .utilities{gap:10px}
-  #quick-open,.top .git{justify-content:center;width:33px}
-  .top .git{padding:0;gap:0;min-height:34px;font-size:0;border:0;background:none}
+  .utilities{gap:6px}
+  #quick-open,.top .git,#menu{justify-content:center;width:44px;height:44px}
+  .top .git{padding:0;gap:0;font-size:0;border:0;background:none}
+  #quick-close,#dismiss{min-width:44px;min-height:44px}
   .git .i-up{display:none}
   .sub{font-size:16px}
   .links{gap:16px 22px;font-size:14px}

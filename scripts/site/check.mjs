@@ -95,6 +95,23 @@ try {
   await page.waitForSelector('dialog[open]')
   await page.keyboard.press('Escape')
   await page.waitForSelector('#demo .window')
+  for (const [width, height] of [[320, 568], [667, 375]]) {
+    await page.setViewportSize({ width, height })
+    for (const selector of ['#quick-open', '.top .git', '#menu']) {
+      const size = await page.locator(selector).boundingBox()
+      assert.ok(size.width >= 44 && size.height >= 44, 'Small header target: ' + selector)
+    }
+    await click('#expand')
+    await page.locator('#theater').evaluate(dialog => { dialog.scrollTop = dialog.scrollHeight })
+    await page.waitForFunction(() => {
+      const close = document.getElementById('expand')
+      const { x, y, width, height } = close.getBoundingClientRect()
+      return close.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    })
+    await click('#expand')
+    await page.waitForSelector('#demo .window')
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
   await click('.trace')
   assert.equal(await text('#hash'), snapshot.commits.at(-1).sha)
   for (const [i, commit] of snapshot.commits.entries()) {

@@ -59,8 +59,10 @@ dialog #expand .i-close{display:block}
 .panes:not([data-view=split]){background:repeating-linear-gradient(-45deg,#ffffff06 0 1px,transparent 1px 8px),var(--bg)}
 .panes:not([data-view=split]) .frames{display:block;max-width:50%;margin:auto;outline:1px solid var(--line)}
 dialog .panes:not([data-view=split]) .frames{max-width:min(100%,108dvh)}
-dialog .window{border:0;box-shadow:none}
-dialog .controls{position:sticky;bottom:0;background:var(--surface)}
+#theater{overflow:auto;overscroll-behavior:contain}
+#theater .window{border:0;box-shadow:none;overflow:visible}
+#theater .toolbar{position:sticky;top:0;z-index:3}
+#theater .controls{position:sticky;bottom:0;z-index:2;background:var(--surface)}
 
 .panes[data-view=diff] img{display:none}
 .panes[data-view=diff] #diff{display:block}
