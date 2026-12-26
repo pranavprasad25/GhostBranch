@@ -15,9 +15,12 @@ document.addEventListener('keydown', e => {
 document.querySelector('.top').addEventListener('focusout', e => {
   if (!e.currentTarget.contains(e.relatedTarget)) nav(false)
 })
+// Static hosts serve the same page at a directory URL and its index file.
+const pagePath = path => path.replace(/\/index\.html$/, '/')
 function activePage() {
+  const currentPath = pagePath(location.pathname)
   for (const link of document.querySelectorAll('#nav a')) {
-    if (link.pathname === location.pathname && (!link.hash || link.hash === location.hash)) {
+    if (pagePath(link.pathname) === currentPath && (!link.hash || link.hash === location.hash)) {
       link.setAttribute('aria-current', link.hash ? 'location' : 'page')
     } else link.removeAttribute('aria-current')
   }
