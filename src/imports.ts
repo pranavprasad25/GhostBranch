@@ -7,16 +7,19 @@ import { parseFlow } from './flow.js'
 const entry = z.object({
   request: z.object({ method: z.literal('GET'), url: z.url() }),
   response: z.object({ status: z.int(), content: z.object({
-    mimeType: z.string().regex(/^application\/(?:[\w.+-]*\+)?json\b/i),
+    mimeType: z.string().regex(/^application\/(?:[\w.+-]*\+)?json\s*(?:;|$)/i),
     text: z.string().max(1_000_000), encoding: z.literal('base64').optional()
   }) })
 })
 export function reviewedHar(raw: unknown, base: string) {
-  const origin = new URL(base).origin
+  const approved = URL.canParse(base) ? new URL(base) : undefined
+  if (!approved || !/^https?:$/.test(approved.protocol) || approved.href !== approved.origin + '/') {
+    throw Error('Approve an HTTP origin without credentials, path, query or fragment')
+  }
   const entries = z.object({ log: z.object({ entries: z.array(entry).min(1).max(100) }) }).parse(raw).log.entries
   return entries.map(({ request, response }) => {
     const u = new URL(request.url)
-    if (u.origin !== origin || u.username || u.password || !/^https?:$/.test(u.protocol)) {
+    if (u.origin !== approved.origin || u.username || u.password || !/^https?:$/.test(u.protocol)) {
       throw Error('Every HAR entry must match the approved HTTP origin')
     }
     const { text, encoding } = response.content
