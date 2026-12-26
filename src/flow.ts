@@ -61,6 +61,15 @@ const schema = z.strictObject({
   }
   const seen = new Set<string>()
   fixtures.forEach((item, i) => {
+    // Browser requests never include fragments and normalize dot segments,
+    // non-ASCII characters and empty queries before fixture matching.
+    const base = 'https://fixture.invalid'
+    if (URL.canParse(item.path, base)) {
+      const url = new URL(item.path, base)
+      if (item.path !== url.pathname + url.search) {
+        ctx.addIssue({ code: 'custom', message: 'Use a serialized fixture path and query without a fragment', path: ['fixtures', i] })
+      }
+    }
     const key = item.method + ' ' + item.path
     if (seen.has(key)) ctx.addIssue({ code: 'custom', message: 'Duplicate fixture', path: ['fixtures', i] })
     seen.add(key)
