@@ -41,3 +41,10 @@ test('never silently accept an irrelevant redaction or consent switch', async ()
       e => e.code === 2 && e.stderr.includes('Unsupported option'))
   }
 })
+
+test('empty option values cannot silently switch modes or use the working directory', async () => {
+  for (const option of ['--compose=', '--repo=  ', '--port=', '--root=', '--flow=']) {
+    await assert.rejects(promisify(execFile)(process.execPath, ['dist/cli.js', 'compare', 'HEAD', 'HEAD', option]),
+      e => e.code === 2 && e.stderr.includes(option.split('=')[0] + ' needs a non-empty value'))
+  }
+})

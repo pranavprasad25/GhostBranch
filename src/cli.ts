@@ -87,8 +87,9 @@ async function main(signal: AbortSignal) {
     hunt: ['repo', 'flow', 'root', 'spa', 'build', 'browser', 'out', 'step', 'limit', 'ollama', 'redact']
   }
   if (!command || !Object.hasOwn(allowed, command)) throw Error('Unknown command. Try --help.')
-  for (const key of Object.keys(values)) {
+  for (const [key, value] of Object.entries(values)) {
     if (!allowed[command]!.includes(key)) throw Error('Unsupported option --' + key + ' for ' + command)
+    if (typeof value === 'string' && !value.trim()) throw Error('--' + key + ' needs a non-empty value')
   }
   if (command === 'mirror') {
     if (!a || !b || positionals.length !== 3) throw Error('Expected mirror <origin> <origin>')
@@ -104,7 +105,7 @@ async function main(signal: AbortSignal) {
     return 0
   }
   const tolerance = Number(values.tolerance ?? 0)
-  if (values.tolerance?.trim() === '' || !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
+  if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
     throw Error('--tolerance must be a percentage from 0 to 100')
   }
   const browser = values.browser ?? 'chromium'
