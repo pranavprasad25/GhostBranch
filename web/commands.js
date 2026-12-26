@@ -51,6 +51,9 @@ function number(id, title, n, min, max) {
   if (id === 'tolerance') el.step = 'any'
 }
 function configure(mode) {
+  // Only a mode change within the same task may reuse settings. Never
+  // carry approval across file formats or confuse URLs with Git revisions.
+  const previous = mode ? new Map(fields) : new Map()
   const job = task.value
   const history = job === 'hunt'
   const report = ['demo', 'compare', 'bench', 'hunt'].includes(job)
@@ -108,6 +111,15 @@ function configure(mode) {
     }
     field('out', 'New output directory (optional)', '')
     if (job !== 'bench') field('redact', 'Redact report', false)
+  }
+  const shared = ['browser', 'out', 'redact', 'limit', 'step', 'bench', 'tolerance', 'fail-on', 'ollama', 'spa']
+  if (previous.has('repo') && fields.has('repo')) shared.push('repo', 'a', 'b')
+  for (const id of shared) {
+    const old = previous.get(id)
+    const next = fields.get(id)
+    if (!next || !old) continue
+    if (next.type === 'checkbox') next.checked = old.checked
+    else next.value = old.value
   }
   update()
 }
