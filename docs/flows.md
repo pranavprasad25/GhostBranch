@@ -79,7 +79,7 @@ Targets resolve to exactly one element. Prefer a stable locator when a page is l
 
 ### Network behavior
 
-Each side gets the same fixture list. Supported verbs are `GET`, `POST`, `PUT`, `DELETE` and `PATCH`. Paths are compared against the browser's serialized pathname and query string. Encode spaces. Request bodies are not used for matching.
+Each side gets the same fixture list. Supported verbs are `GET`, `POST`, `PUT`, `DELETE` and `PATCH`. Use the browser's serialized pathname and query string, including query order. Encode spaces and non-ASCII characters, omit fragments and remove dot segments. For example, use `/caf%C3%A9?size=large` for a request from `/café?size=large#menu`. GhostBranch rejects fixture paths the browser would rewrite. Request bodies are not used for matching.
 
 Unmatched same-origin requests go to the site, including writes. Use isolated test data or mock the routes. GhostBranch blocks off-origin requests and redirects in the browser routing layer, blocks service workers and closes WebSockets. Use local assets. External CDNs, cross-origin APIs, streaming requests and apps that need live sockets may fail. This routing policy is a reproducibility aid, not an OS sandbox.
 
