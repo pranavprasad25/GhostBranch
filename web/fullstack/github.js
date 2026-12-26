@@ -81,21 +81,29 @@ export async function project(repo, sha, dir, signal, progress, cache, client) {
   const tree = Object.create(null)
   let completed = 0
   const queue = [...files]
+  async function download(file) {
+    if (client) return client('blob', { object: file.sha }, signal, file.size)
+    const raw = [repository(repo), sha, dir, file.path].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')
+    return request('https://raw.githubusercontent.com/' + raw, signal, file.size, true)
+  }
+  async function read(file) {
+    // Reserve the blob before yielding so parallel workers share the request.
+    if (!cache.has(file.sha)) cache.set(file.sha, download(file))
+    try {
+      const contents = await cache.get(file.sha)
+      if (contents.length !== file.size) throw Error('A file did not match the selected Git tree. Git LFS is unsupported.')
+      return contents
+    } catch (error) {
+      cache.delete(file.sha)
+      throw error
+    }
+  }
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (queue.length) {
       signal.throwIfAborted()
       const file = queue.shift()
-      let contents = cache.get(file.sha)
-      if (!contents) {
-        if (client) {
-          contents = await client('blob', { object: file.sha }, signal, file.size)
-        } else {
-          const raw = [repository(repo), sha, dir, file.path].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')
-          contents = await request('https://raw.githubusercontent.com/' + raw, signal, file.size, true)
-        }
-        if (contents.length !== file.size) throw Error('A file did not match the selected Git tree. Git LFS is unsupported.')
-        cache.set(file.sha, contents)
-      }
+      const contents = await read(file)
+      signal.throwIfAborted()
       let folder = tree
       const parts = file.path.split('/')
       const name = parts.pop()
