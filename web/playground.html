@@ -9,17 +9,18 @@
       <h2>Compare screenshots</h2>
       <button id="inspect" class="btn" disabled>{{icon:expand}} Inspect images</button>
     </div>
-    <p class="sub">Drop two equal-size screenshots together or choose each one below. Your images stay in this tab.</p>
+    <p class="sub">Drop two equal-size screenshots together, choose files below or paste a screenshot into a focused image box. Your images stay in this tab.</p>
+    <p role="alert" id="image-error" hidden></p>
     <div class="inputs">
       <label class="drop">
         <span>Baseline <small>Choose image {{icon:plus}}</small></span>
         <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose baseline image">
-        <canvas aria-label="Baseline preview"></canvas><code></code>
+        <canvas aria-label="Baseline preview"></canvas><code role="status"></code>
       </label>
       <label class="drop">
         <span>Candidate <small>Choose image {{icon:plus}}</small></span>
         <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose candidate image">
-        <canvas aria-label="Candidate preview"></canvas><code></code>
+        <canvas aria-label="Candidate preview"></canvas><code role="status"></code>
       </label>
     </div>
     <div class="image-options">
