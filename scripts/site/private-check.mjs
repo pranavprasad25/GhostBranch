@@ -30,6 +30,13 @@ export async function checkPrivate(browser, root, live = false) {
     { id: 43, full_name: 'demo/public', private: false }
   ]
   const commits = example.commits.map(c=>({sha:c.sha,commit:{message:c.title,author:{date:'2026-12-24'}}}))
+  for (let i = 1; i <= 28; i++) {
+    commits.push({sha:i.toString(16).padStart(40,'0'),commit:{message:'Archive entry ' + i}})
+  }
+  // A moving default branch can repeat a commit across successive pages.
+  const older = [commits.at(-1), ...Array.from({length:29}, (_, i) => ({
+    sha:(100 + i).toString(16).padStart(40,'0'),commit:{message:'Earlier revision ' + i}
+  }))]
   page.on('pageerror', e=>issues.push(e.message))
   page.on('request', req=>{
     if (['api.github.com','raw.githubusercontent.com'].includes(new URL(req.url()).hostname)) {
@@ -54,7 +61,7 @@ export async function checkPrivate(browser, root, live = false) {
       if (action === 'logout') { signedOut=true;return route.fulfill({json:{signedOut:true}}) }
       if (action === 'repos') return route.fulfill({json:repos})
       if (id !== 42) return route.abort()
-      if (action === 'commits') return route.fulfill({json:commits})
+      if (action === 'commits') return route.fulfill({json:[commits, older][req.postDataJSON().page - 1] || []})
       if (action === 'tree') return route.fulfill({json:trees[object]})
       if (action === 'blob') return route.fulfill({body:blobs.get(object),contentType:'application/octet-stream'})
       return route.abort()
@@ -70,6 +77,30 @@ export async function checkPrivate(browser, root, live = false) {
     assert.equal(await page.inputValue('#base'),example.commits[1].sha)
     assert.equal(await page.inputValue('#head'),example.commits[0].sha)
     assert.equal(await page.getAttribute('#base-link','href'),'https://github.com/demo/hidden/commit/' + example.commits[1].sha)
+    await page.check('#trust')
+    await page.fill('#commit-filter','ARCHIVE entry 28')
+    assert.equal(await page.locator('#base option').count(),3)
+    assert.match(await page.innerText('#commit-count'),/^1 of 30 match/)
+    await page.fill('#commit-filter','Earlier revision 28')
+    await page.click('#older')
+    await page.waitForSelector('#inputs:enabled')
+    assert.match(await page.innerText('#commit-count'),/^1 of 59 match/)
+    assert.equal(await page.locator('#base option').count(),3)
+    await page.fill('#commit-filter','missing commit')
+    assert.equal(await page.locator('#head option').count(),2)
+    await page.click('#older')
+    await page.waitForSelector('#inputs:enabled')
+    assert.equal(await page.isVisible('#older'),false)
+    assert.match(await page.innerText('#progress'),/All commits/)
+    assert.ok(await page.isChecked('#trust'))
+    assert.equal(await page.inputValue('#base'),example.commits[1].sha)
+    assert.equal(await page.inputValue('#head'),example.commits[0].sha)
+    await page.fill('#commit-filter',commits[2].sha)
+    await page.selectOption('#head',commits[2].sha)
+    assert.equal(await page.isChecked('#trust'),false)
+    await page.fill('#commit-filter','')
+    await page.selectOption('#head',example.commits[0].sha)
+    assert.equal(await page.locator('#head option').count(),59)
     for (const width of [320,390,768,1366]) {
       await page.setViewportSize({width,height:900})
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Private picker overflow at ' + width)
@@ -102,11 +133,14 @@ export async function checkPrivate(browser, root, live = false) {
       await page.waitForSelector('#surface[data-view=diff]')
       await page.click('#dismiss')
     }
+    await page.fill('#commit-filter','private search')
     await page.click('#sign-out')
     await page.waitForSelector('#inputs:enabled')
     assert.equal(await page.isVisible('#selected'),false)
     assert.equal(await page.locator('#private-repo option, #base option, #head option').count(),0)
     assert.equal(await page.getAttribute('#base-link','href'),null)
+    assert.equal(await page.inputValue('#commit-filter'),'')
+    assert.equal(await page.textContent('#commit-count'),'')
     assert.equal(await page.evaluate(()=>document.body.innerText.includes('demo/hidden')),false)
     assert.ok(!await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('demo/hidden')))
     assert.equal(signedOut,true)
