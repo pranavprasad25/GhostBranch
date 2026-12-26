@@ -2,6 +2,8 @@
 
 [Open Full-stack Studio](https://pranavprasad25.github.io/GhostBranch/fullstack/index.html) in desktop Chrome or Edge. Paste a public GitHub repository link and choose **Find commits**. Pick a baseline and candidate from the default branch, review the linked versions, then select **Build and compare**. No local installation or GitHub token is needed.
 
+Use **Filter loaded commits** to search by message, date or SHA when there are more than two commits. The filter keeps both selections available. **Load older commits** extends the search through the default branch without clearing your comparison. Changing a selected revision requires a fresh trust check.
+
 ## Private repositories
 
 1. Open [Private repositories](https://ghostbranch-studio-pranav.vercel.app/fullstack/index.html) in desktop Chrome or Edge. Choose **Sign in with GitHub** and authorize [GhostBranch Studio](https://github.com/apps/ghostbranch-studio).

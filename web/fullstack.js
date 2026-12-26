@@ -9,7 +9,7 @@ const el = id => document.getElementById(id)
 const write = (id, value) => { el(id).textContent = value }
 const value = id => el(id).value.trim()
 const names = ['base', 'head']
-const revisionLinks = new Map()
+const revisions = new Map()
 const stages = ['left-stage', 'right-stage']
 const sessionEnded = new DOMException('Session ended', 'AbortError')
 let repo, page, controller, report, privateClient
@@ -76,34 +76,51 @@ function updateSelection() {
     const sha = value(name)
     const link = el(name + '-link')
     link.textContent = sha.slice(0, 8) + ' ↗'
-    const destination = revisionLinks.get(sha)
+    const destination = revisions.get(sha)?.url
     if (destination) link.href = destination
     else link.removeAttribute('href')
   }
   write('hint', [value('directory'), value('api')].filter(Boolean).join(' · '))
 }
-function fill(items, append = false) {
-  if (!append) revisionLinks.clear()
-  for (const item of items) revisionLinks.set(item.sha, commitLink(repo, item.sha))
+function filterCommits() {
+  const query = value('commit-filter').toLowerCase()
+  const selected = names.map(value)
+  const matches = [...revisions].filter(([sha, item]) => sha.includes(query) || item.label.toLowerCase().includes(query))
+  const visible = new Set([...selected, ...matches.map(([sha]) => sha)])
   for (const [i, name] of names.entries()) {
     const select = el(name)
-    if (!append) select.replaceChildren()
-    const existing = new Set([...select.options].map(o => o.value))
-    for (const c of items) {
-      if (existing.has(c.sha)) continue
-      select.add(new Option([c.sha.slice(0, 8), c.date, c.title].filter(Boolean).join(' · '), c.sha))
+    const options = []
+    for (const [sha, item] of revisions) {
+      if (visible.has(sha)) options.push(new Option(item.label, sha))
     }
-    if (!append) select.selectedIndex = i ? 0 : Math.min(select.length - 1, 1)
+    select.replaceChildren(...options)
+    if (selected[i]) select.value = selected[i]
   }
+  write('commit-count', query ? matches.length + ' of ' + revisions.size + ' match · selections kept' : revisions.size + ' loaded')
+}
+function fill(items, append = false) {
+  if (!append) revisions.clear()
+  for (const { sha, date, title } of items) {
+    revisions.set(sha, { url: commitLink(repo, sha), label: [sha.slice(0, 8), date, title].filter(Boolean).join(' · ') })
+  }
+  filterCommits()
+  el('commit-search').hidden = revisions.size < 3
   el('selected').hidden = false
   el('older').hidden = items.length < 30
+  if (append) {
+    status(items.length ? '' : 'All commits on this branch are loaded.')
+    return
+  }
+  el('base').selectedIndex = Math.min(revisions.size - 1, 1)
   updateSelection()
   if (el('base').options.length < 2) status('This repository needs at least two commits.', 'error')
 }
 function reset() {
   clearResults()
   repo = privateClient = undefined
-  revisionLinks.clear()
+  revisions.clear()
+  el('commit-filter').value = ''
+  write('commit-count', '')
   el('selected').hidden = true
   for (const name of names) {
     el(name).replaceChildren()
@@ -158,11 +175,16 @@ el('swap').onclick = () => {
   el('head').value = a
   updateSelection()
 }
-el('selected').oninput = e => { if (e.target !== el('trust')) updateSelection() }
+el('selected').oninput = e => {
+  if (e.target === el('commit-filter')) return filterCommits()
+  if (e.target === el('trust')) return
+  updateSelection()
+  if (names.includes(e.target.id) && value('commit-filter')) filterCommits()
+}
 el('stop').onclick = () => controller?.abort()
 
 async function settings() {
-  if (!names.every(name => revisionLinks.has(value(name)))) throw Error('Select two commits from this repository.')
+  if (!names.every(name => revisions.has(value(name)))) throw Error('Select two commits from this repository.')
   if (value('base') === value('head')) throw Error('Choose two different commits.')
   if (!el('trust').checked) throw Error('Review both versions and confirm that you trust them first.')
   const file = el('journey').files[0]

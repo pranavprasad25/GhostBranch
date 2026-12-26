@@ -43,6 +43,11 @@
         </form>
       </div>
       <div id="selected" hidden>
+        <div class="line" id="commit-search" hidden>
+          <label for="commit-filter">Filter loaded commits</label>
+          <input type="search" id="commit-filter" placeholder="Message, SHA or date" autocomplete="off" spellcheck="false" maxlength="120">
+          <span id="commit-count" role="status"></span>
+        </div>
         <div class="selection">
           <label>Baseline<select id="base"></select></label>
           <button class="btn" aria-label="Swap commits" title="Swap commits" id="swap">{{icon:swap}}</button>

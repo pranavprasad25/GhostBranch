@@ -16,6 +16,9 @@
 #find{margin-top:17px}
 #find input{flex:1;font:15px/1.6 var(--mono)}
 #find button{min-height:48px}
+#commit-search{margin-top:20px}
+#commit-filter{flex:1 1 220px}
+#commit-count{font-size:13px;color:var(--muted)}
 .setup label,summary{color:var(--soft);font-size:15px;font-weight:550}
 label .i{margin-right:7px}
 #example,.refs,.refs a,#older,#hint{color:var(--accent)}

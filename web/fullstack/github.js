@@ -27,7 +27,7 @@ const api = async (repo, path, signal) => JSON.parse(await request('https://api.
 export async function commits(repo, page, signal, client) {
   const items = client ? await client('commits', { page }, signal) :
     await api(repo, '/commits?per_page=30&page=' + page, signal)
-  if (!items.length) throw Error('No more commits on this branch.')
+  if (!items.length && page === 1) throw Error('This repository has no commits yet.')
   return items.map(item => ({
     sha: revision(item.sha), title: item.commit.message.split('\n')[0].slice(0, 100), date: item.commit.author?.date?.slice(0, 10)
   }))
