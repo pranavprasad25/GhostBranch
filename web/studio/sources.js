@@ -137,7 +137,24 @@ export function validStep(s) {
   return !['select', 'fill'].includes(s.action) || text(s.value, 1000)
 }
 
+function validFixtures(fixtures) {
+  if (!Array.isArray(fixtures) || fixtures.length > 50) return false
+  const seen = new Set()
+  for (const fixture of fixtures) {
+    if (!fixture || !Object.hasOwn(fixture, 'json')) return false
+    const { path, method = 'GET', status = 200 } = fixture
+    if (!text(path, 2000) || !/^\/(?!\/)[^\\\s#]*$/.test(path) ||
+        !['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].includes(method) || !integer(status, 200, 599)) return false
+    const url = new URL(path, 'https://example.invalid')
+    const key = method + ' ' + path
+    if (url.pathname + url.search !== path || seen.has(key)) return false
+    seen.add(key)
+  }
+  return true
+}
+
 export function journey(data) {
+  if (!data || typeof data !== 'object') throw Error('Choose a journey JSON object.')
   const { steps, fixtures = [], mask = [], viewport = { width: 960, height: 640 }, settleMs = 140 } = data
   if (!Array.isArray(steps) || !steps.length || steps.length > 30 || steps[0]?.action !== 'goto' ||
       steps[0].path !== '/' || !steps.slice(1).every(validStep) || data.controls || data.inspect) {
@@ -145,8 +162,7 @@ export function journey(data) {
   }
   if (!integer(viewport?.width, 320, 1440) || !integer(viewport?.height, 240, 1000) ||
       !integer(settleMs, 0, 2000)) throw Error('Use a viewport from 320 × 240 to 1440 × 1000 and a settle time of 0–2000 ms.')
-  if (!Array.isArray(fixtures) || fixtures.length > 50 ||
-      fixtures.some(f => !text(f.path, 2000) || !f.path.startsWith('/') || !Object.hasOwn(f, 'json')) ||
-      !Array.isArray(mask) || mask.length > 40 || mask.some(m => !text(m))) throw Error('Invalid fixtures or masks.')
+  if (!validFixtures(fixtures)) throw Error('Use up to 50 unique JSON fixtures with a valid method, local path and status from 200 to 599.')
+  if (!Array.isArray(mask) || mask.length > 40 || mask.some(m => !text(m) || !m.trim())) throw Error('Use up to 40 non-empty CSS masks.')
   return { name: text(data.name, 200) ? data.name : 'Browser journey', viewport, steps, settleMs, fixtures, mask }
 }
