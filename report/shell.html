@@ -24,6 +24,10 @@
     <div class="summary">
       <button id="jump-diff"></button>
       <button id="jump-fail"></button>
+      <div class="row" role="group" aria-label="Changed or failed steps">
+        <button id="prev-change" title="Previous change or failure (Shift + Left arrow)">← Previous change</button>
+        <button id="next-change" title="Next change or failure (Shift + Right arrow)">Next change →</button>
+      </div>
     </div>
   </div>
   <div class="layout">
@@ -52,5 +56,5 @@
       <div class="pair" id="evidence"></div>
     </section>
   </div>
-  <footer><span id="meta"></span><span>Use ← and → to step through the run</span></footer>
+  <footer><span id="meta"></span><span>Use ← and → to step through the run. Hold Shift to skip matching steps.</span></footer>
 </main>
