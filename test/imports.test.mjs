@@ -19,3 +19,16 @@ test('reviewed HARs retain only GET JSON fixtures from the approved origin', () 
   assert.deepEqual(reviewedHar(har, 'https://example.test'), [{ method: 'GET', path: '/api', status: 200, json: { limit: 1 } }])
   assert.throws(() => reviewedHar(har, 'http://localhost'))
 })
+
+test('HAR approval is one explicit HTTP origin and only accepts JSON media types', () => {
+  const content = { mimeType: 'application/problem+json; charset=utf-8', text: 'false' }
+  const har = { log: { entries: [{ request: { method: 'GET', url: 'https://example.test/other' },
+    response: { status: 400, content } }] } }
+  assert.equal(reviewedHar(har, 'https://example.test/')[0].json, false)
+  for (const base of ['https://example.test/one', 'https://user@example.test', 'https://example.test/?q',
+    'https://example.test/#section', 'invalid']) {
+    assert.throws(() => reviewedHar(har, base), /Approve an HTTP origin/)
+  }
+  content.mimeType = 'application/json-seq'
+  assert.throws(() => reviewedHar(har, 'https://example.test'))
+})
