@@ -77,9 +77,29 @@ function update(scroll) {
 search.oninput = () => { filter(); topics(true) }
 search.onfocus = () => topics(true)
 search.onkeydown = e => {
+  if (e.isComposing) return
   if (e.key === 'Enter') links.find(a => !a.hidden)?.click()
   if (e.key === 'Escape') { search.value = ''; filter(); topics(false); search.blur() }
 }
+function navigateResults(e) {
+  if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'Escape' && links.includes(e.target)) {
+    e.preventDefault()
+    search.focus()
+    search.select()
+    return
+  }
+  if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
+  const results = links.filter(link => !link.hidden)
+  if (!results.length) return
+  e.preventDefault()
+  topics(true)
+  const index = results.indexOf(e.target)
+  const next = e.key === 'ArrowDown' ? index + 1 : (index < 0 ? results.length : index) - 1
+  results[(next + results.length) % results.length].focus()
+}
+search.addEventListener('keydown', navigateResults)
+document.querySelector('#chapters').addEventListener('keydown', navigateResults)
 document.addEventListener('keydown', e => {
   if (e.key !== '/' || e.ctrlKey || e.altKey || e.metaKey || e.target === search || document.querySelector('dialog[open]')) return
   e.preventDefault()
