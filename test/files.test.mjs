@@ -27,6 +27,14 @@ test('input limits apply before parsing and invalid inputs stay out of errors', 
     await assert.rejects(readJson(file), /16 MiB/)
   }))
 
+test('JSON reads allow a UTF-8 BOM but never substitute malformed bytes', () => temporary(async dir => {
+  const file = join(dir, 'editor.json')
+  await writeFile(file, '\uFEFF{"value":"café"}')
+  assert.deepEqual(await readJson(file), { value: 'café' })
+  await writeFile(file, Buffer.from([0x22, 0xff, 0x22]))
+  await assert.rejects(readJson(file), /^Error: Invalid UTF-8 in JSON input$/)
+}))
+
 test('private files are exclusive and owner-only on POSIX', () => temporary(async dir => {
   const file = join(dir, 'data.json')
   await writePrivate(file, '[]')
