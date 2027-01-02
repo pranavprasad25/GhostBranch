@@ -37,7 +37,10 @@ try {
     const response = await route.fetch({ maxRedirects: 0 })
     try {
       const target = response.headers().location
-      if (target && new URL(target, u).origin !== url.origin) return await route.abort()
+      // A Location on 201 identifies the created resource without redirecting.
+      if (response.status() >= 300 && response.status() < 400 && target && new URL(target, u).origin !== url.origin) {
+        return await route.abort()
+      }
       await route.fulfill({ response })
     } finally { await response.dispose() }
   })
