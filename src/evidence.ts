@@ -11,6 +11,10 @@ export function emptyEvidence(): Evidence {
   return { requests: [], errors: [] }
 }
 
+function hasPayload(method: string, status: number) {
+  return method !== 'HEAD' && status !== 204 && status !== 205 && status !== 304
+}
+
 // Only record routes and outcomes. Never serialize cookies, payloads or headers.
 export async function observe(page: Page, origin: string, fixtures: Flow['fixtures'] = [], fields?: string[]) {
   let bodies: string[] = []
@@ -51,6 +55,7 @@ export async function observe(page: Page, origin: string, fixtures: Flow['fixtur
     }
     const mock = fixtures.find(f => f.method === req.method() && f.path === url.pathname + url.search)
     if (mock) {
+      if (!hasPayload(req.method(), mock.status)) return route.fulfill({ status: mock.status })
       capture(req.method(), url.pathname, mock.json)
       return route.fulfill({ status: mock.status, contentType: 'application/json', body: JSON.stringify(mock.json) })
     }
@@ -63,7 +68,7 @@ export async function observe(page: Page, origin: string, fixtures: Flow['fixtur
           problem('Outside redirect blocked')
           return await route.abort('blockedbyclient')
         }
-        if (fields && /[+/]json\b/i.test(res.headers()['content-type'] ?? '')) {
+        if (fields && hasPayload(req.method(), res.status()) && /[+/]json\b/i.test(res.headers()['content-type'] ?? '')) {
           try {
             const bytes = await res.body()
             if (bytes.length > 1_000_000) problem('JSON comparison size limit exceeded')
